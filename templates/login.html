@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}Portal Login | {{ PROPERTY.name }}{% endblock %}
+{% block navbar %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-back">
+    <a href="{% url 'landing' %}"><i class="bi bi-arrow-left me-1"></i> Back to {{ PROPERTY.name }}</a>
+  </div>
+  <div class="auth-center">
+    <div class="auth-card">
+      <div class="logo"><i class="bi bi-building"></i></div>
+      <h4 class="fw-bold text-center mb-1">Resident &amp; Landlord Portal</h4>
+      <p class="text-muted small text-center mb-4">Sign in with your registered phone number to view rent, receipts and manage repairs.</p>
+
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger py-2 small">{{ form.non_field_errors.0 }}</div>
+      {% endif %}
+
+      <form method="post" novalidate>
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="id_username" class="form-label small fw-semibold">Phone Number</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+            <input type="tel" name="username" id="id_username" class="form-control"
+                   placeholder="0712 345 678" value="{{ form.username.value|default:'' }}" required autofocus>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="id_password" class="form-label small fw-semibold">Password</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+            <input type="password" name="password" id="id_password" class="form-control"
+                   placeholder="Enter your password" required>
+            <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show or hide password">
+              <i class="bi bi-eye" id="toggleIcon"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ml-primary w-100 py-2">Sign In <i class="bi bi-arrow-right ms-1"></i></button>
+      </form>
+
+      <p class="text-muted text-center small mt-4 mb-0">
+        Accounts are provisioned by property management. Contact the office if you need access.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const pwd = document.getElementById('id_password');
+  const icon = document.getElementById('toggleIcon');
+  document.getElementById('togglePassword').addEventListener('click', () => {
+    const show = pwd.type === 'password';
+    pwd.type = show ? 'text' : 'password';
+    icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+  });
+</script>
+{% endblock %}
