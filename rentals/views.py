@@ -36,10 +36,9 @@ class ForcedPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     template_name = 'change_password.html'
 
     def form_valid(self, form):
+        # clear the flag BEFORE super(): it saves the user and computes the redirect
+        form.user.must_change_password = False
         response = super().form_valid(form)
-        user = self.request.user
-        user.must_change_password = False
-        user.save(update_fields=['must_change_password'])
         messages.success(self.request, 'Password updated successfully.')
         return response
 
