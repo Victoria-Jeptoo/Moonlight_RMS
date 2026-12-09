@@ -16,4 +16,6 @@ urlpatterns = [
     path('landlord/billing/', views.landlord_billing, name='landlord_billing'),
     path('tenant/repairs/submit/', views.submit_ticket, name='submit_ticket'),
     path('tenant/pay/', views.pay_mpesa, name='pay_mpesa'),
+    path('landlord/repairs/', views.landlord_repairs, name='landlord_repairs'),
+    path('landlord/repairs/<int:pk>/update/', views.update_ticket, name='update_ticket'), 
 ]

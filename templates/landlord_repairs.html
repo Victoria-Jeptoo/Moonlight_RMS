@@ -1,0 +1,67 @@
+{% extends 'landlord_base.html' %}
+{% block title %}Repair Requests | {{ PROPERTY.name }}{% endblock %}
+
+{% block page %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-0">Repair Requests</h3>
+  <p class="text-muted small mb-0">Review tenant maintenance tickets, update their status and leave a note the tenant can see.</p>
+</div>
+
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex gap-1 flex-wrap">
+      <a href="?{% if selected %}block={{ selected.pk }}{% endif %}" class="filter-pill {% if not status %}active{% endif %}">All ({{ counts.all }})</a>
+      <a href="?status=open{% if selected %}&block={{ selected.pk }}{% endif %}" class="filter-pill {% if status == 'open' %}active{% endif %}">Open ({{ counts.open }})</a>
+      <a href="?status=in_progress{% if selected %}&block={{ selected.pk }}{% endif %}" class="filter-pill {% if status == 'in_progress' %}active{% endif %}">In Progress ({{ counts.in_progress }})</a>
+      <a href="?status=resolved{% if selected %}&block={{ selected.pk }}{% endif %}" class="filter-pill {% if status == 'resolved' %}active{% endif %}">Resolved ({{ counts.resolved }})</a>
+    </div>
+    <div class="d-flex gap-1 flex-wrap">
+      <a href="?{% if status %}status={{ status }}{% endif %}" class="filter-pill {% if not selected %}active{% endif %}">All Blocks</a>
+      {% for b in blocks %}
+        <a href="?block={{ b.pk }}{% if status %}&status={{ status }}{% endif %}" class="filter-pill {% if selected.pk == b.pk %}active{% endif %}">{{ b.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle ll-table mb-0">
+      <thead>
+        <tr><th>Issue</th><th>Unit</th><th>Tenant</th><th>Submitted</th><th>Status</th><th style="min-width:320px">Update</th></tr>
+      </thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td class="fw-semibold">
+            {{ t.title }}
+            <div class="small text-muted fw-normal">{{ t.get_category_display }}</div>
+            {% if t.description %}<div class="small text-muted fw-normal">{{ t.description|truncatechars:90 }}</div>{% endif %}
+          </td>
+          <td>{{ t.unit.unit_number }}<div class="small text-muted">{{ t.unit.block.name }}</div></td>
+          <td>{{ t.tenant.get_full_name }}<div class="small text-muted">0{{ t.tenant.phone|slice:"3:" }}</div></td>
+          <td>{{ t.created_at|date:"M j, Y" }}</td>
+          <td><span class="status-pill {{ t.status }}">{{ t.get_status_display }}</span></td>
+          <td>
+            <form method="post" action="{% url 'update_ticket' t.pk %}" class="d-flex flex-column gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="d-flex gap-2">
+                <select name="status" class="form-select form-select-sm">
+                  {% for value, label in status_choices %}
+                    <option value="{{ value }}" {% if t.status == value %}selected{% endif %}>{{ label }}</option>
+                  {% endfor %}
+                </select>
+                <button class="btn btn-ml-primary btn-sm px-3">Save</button>
+              </div>
+              <input type="text" name="note" maxlength="255" class="form-control form-control-sm"
+                     placeholder="Note to tenant (optional)" value="{{ t.landlord_note }}">
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-5">No repair requests here yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

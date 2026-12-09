@@ -12,7 +12,7 @@
     <nav class="ll-nav">
       <a class="ll-link {% if active == 'overview' %}active{% endif %}" href="{% url 'landlord_dashboard' %}"><i class="bi bi-grid"></i> Overview</a>
       <a class="ll-link {% if active == 'billing' %}active{% endif %}" href="{% url 'landlord_billing' %}"><i class="bi bi-receipt"></i> Monthly Billing</a>
-      <span class="ll-link disabled"><i class="bi bi-tools"></i> Repair Requests</span>
+      <a class="ll-link {% if active == 'repairs' %}active{% endif %}" href="{% url 'landlord_repairs' %}"><i class="bi bi-tools"></i> Repair Requests</a>
     </nav>
     <div class="ll-sidebar-foot mt-auto">
       <div class="small fw-semibold">{{ user.get_full_name|default:user.phone }}</div>

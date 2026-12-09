@@ -6,8 +6,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
 from django.db.models import Prefetch, Sum
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .decorators import landlord_required, role_home, tenant_required
@@ -210,6 +211,49 @@ def landlord_billing(request):
         'active': 'billing', 'blocks': blocks, 'selected': selected, 'period': period,
         'rows': rows, 'unbilled_count': len(unbilled), 'due_date': due_date,
     })
+
+
+# ------------------------------------------------------------ landlord: repair requests
+@landlord_required
+def landlord_repairs(request):
+    blocks, selected, scope = _selected_blocks(request)
+    base = MaintenanceTicket.objects.filter(unit__block__in=scope)
+
+    counts = {value: base.filter(status=value).count()
+              for value, _label in MaintenanceTicket.Status.choices}
+    counts['all'] = sum(counts.values())
+
+    status = request.GET.get('status', '')
+    tickets = base.select_related('tenant', 'unit__block')
+    if status in counts and status != 'all':
+        tickets = tickets.filter(status=status)
+    else:
+        status = ''
+
+    return render(request, 'landlord_repairs.html', {
+        'active': 'repairs', 'blocks': blocks, 'selected': selected,
+        'tickets': tickets, 'counts': counts, 'status': status,
+        'status_choices': MaintenanceTicket.Status.choices,
+    })
+
+
+@landlord_required
+@require_POST
+def update_ticket(request, pk):
+    ticket = get_object_or_404(MaintenanceTicket, pk=pk, unit__block__owner=request.user)
+    status = request.POST.get('status', '')
+    if status not in dict(MaintenanceTicket.Status.choices):
+        messages.error(request, 'Choose a valid status.')
+    else:
+        ticket.status = status
+        ticket.landlord_note = request.POST.get('note', '').strip()[:255]
+        ticket.save()
+        messages.success(request, f'"{ticket.title}" updated to {ticket.get_status_display()}.')
+
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect('landlord_repairs')
 
 
 # ------------------------------------------------------------ tenant views
