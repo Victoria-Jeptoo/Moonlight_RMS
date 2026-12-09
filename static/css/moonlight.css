@@ -128,3 +128,9 @@ body {
   .ll-sidebar-foot { margin-left: auto; margin-top: 0 !important; }
   .ll-main { padding: 1rem; }
 }
+
+/* ---------- Repair ticket statuses ---------- */
+.status-pill.open { background: #FDE2E2; color: #B91C1C; }
+.status-pill.in_progress { background: #FEF3C7; color: #92600A; }
+.status-pill.resolved { background: #DDF5E7; color: var(--ml-secondary); }
+html { scroll-behavior: smooth; }

@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block navbar %}{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="ll-shell">
+  <aside class="ll-sidebar">
+    <a class="ml-brand mb-4" href="{% url 'landing' %}">
+      <span class="logo"><i class="bi bi-building"></i></span>
+      <span>{{ PROPERTY.name }}<small class="d-block text-muted fw-normal" style="font-size:.7rem">Resident Portal</small></span>
+    </a>
+    <nav class="ll-nav">
+      <a class="ll-link" href="#unit"><i class="bi bi-house-door"></i> My Unit &amp; Rent</a>
+      <a class="ll-link" href="#receipts"><i class="bi bi-receipt"></i> Payment Receipts</a>
+      <a class="ll-link" href="#repairs"><i class="bi bi-tools"></i> Report Repair</a>
+    </nav>
+    <div class="ll-sidebar-foot mt-auto">
+      <div class="small fw-semibold">{{ user.get_full_name|default:user.phone }}</div>
+      <div class="small text-muted mb-2">{% if lease %}{{ lease.unit.unit_number }} &middot; {{ lease.unit.block.name }}{% else %}Tenant{% endif %}</div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="btn btn-link btn-sm text-muted text-decoration-none p-0"><i class="bi bi-box-arrow-left me-1"></i>Sign out</button>
+      </form>
+    </div>
+  </aside>
+
+  <main class="ll-main">
+    {% if messages %}{% include 'partials/messages.html' %}{% endif %}
+    {% block page %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

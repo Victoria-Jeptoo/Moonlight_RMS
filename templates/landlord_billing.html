@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
   <div>
     <h3 class="fw-bold mb-0">Monthly Billing</h3>
-    <p class="text-muted small mb-0">Enter water meter readings, then generate rent + water invoices. Due {{ due_date|date:"j M Y" }}.</p>
+    <p class="text-muted small mb-0">Rent invoices only. Water is included in rent and electricity is paid separately. Due {{ due_date|date:"j M Y" }}.</p>
   </div>
   <form method="get" class="d-flex align-items-center gap-2">
     {% if selected %}<input type="hidden" name="block" value="{{ selected.pk }}">{% endif %}
@@ -25,79 +25,39 @@
     </div>
   </div>
 
-  <form method="post" action="">
+  <div class="table-responsive">
+    <table class="table align-middle ll-table mb-0">
+      <thead>
+        <tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Due</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="fw-semibold">{{ r.lease.unit.unit_number }}<div class="small text-muted fw-normal">{{ r.lease.unit.block.name }}</div></td>
+          <td>{{ r.lease.tenant.get_full_name }}</td>
+          <td>KES {{ r.lease.rent_amount|floatformat:0|intcomma }}</td>
+          <td>{{ due_date|date:"j M" }}</td>
+          <td>
+            {% if r.invoice %}
+              <span class="status-pill {% if r.invoice.status == 'PAID' %}paid{% else %}pending{% endif %}">{{ r.invoice.get_status_display }}</span>
+            {% else %}
+              <span class="status-pill unbilled">Not billed</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-5">No active leases to bill. Register a tenant first.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if unbilled_count %}
+  <form method="post" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
     {% csrf_token %}
-    <div class="table-responsive">
-      <table class="table align-middle ll-table mb-0">
-        <thead>
-          <tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Previous reading</th><th>Current reading</th><th>Total</th><th>Status</th></tr>
-        </thead>
-        <tbody>
-          {% for r in rows %}
-          {% if r.invoice %}
-          <tr>
-            <td class="fw-semibold">{{ r.lease.unit.unit_number }}<div class="small text-muted fw-normal">{{ r.lease.unit.block.name }}</div></td>
-            <td>{{ r.lease.tenant.get_full_name }}</td>
-            <td>KES {{ r.invoice.rent_amount|floatformat:0|intcomma }}</td>
-            <td>{{ r.invoice.water_previous|floatformat:"-2" }}</td>
-            <td>{{ r.invoice.water_current|floatformat:"-2" }}</td>
-            <td class="fw-semibold">KES {{ r.invoice.total_amount|floatformat:0|intcomma }}</td>
-            <td><span class="status-pill {% if r.invoice.status == 'PAID' %}paid{% else %}pending{% endif %}">{{ r.invoice.get_status_display }}</span></td>
-          </tr>
-          {% else %}
-          <tr class="bill-row" data-rent="{{ r.lease.rent_amount }}" data-rate="{{ r.rate }}">
-            <td class="fw-semibold">{{ r.lease.unit.unit_number }}<div class="small text-muted fw-normal">{{ r.lease.unit.block.name }}</div></td>
-            <td>{{ r.lease.tenant.get_full_name }}</td>
-            <td>KES {{ r.lease.rent_amount|floatformat:0|intcomma }}</td>
-            <td>
-              {% if r.prev_editable %}
-                <input type="number" step="0.01" min="0" name="previous_{{ r.lease.id }}"
-                       value="{% if r.posted_previous %}{{ r.posted_previous }}{% else %}{{ r.prev }}{% endif %}"
-                       class="form-control form-control-sm reading-prev" style="width:110px" title="First bill: enter the starting meter reading">
-              {% else %}
-                <span class="reading-prev-static" data-value="{{ r.prev }}">{{ r.prev|floatformat:"-2" }}</span>
-              {% endif %}
-            </td>
-            <td><input type="number" step="0.01" min="0" name="current_{{ r.lease.id }}" value="{{ r.posted_current }}"
-                       class="form-control form-control-sm reading-cur" style="width:110px" placeholder="Reading"></td>
-            <td class="fw-semibold est">&mdash;</td>
-            <td><span class="status-pill unbilled">Not billed</span></td>
-          </tr>
-          {% endif %}
-          {% empty %}
-          <tr><td colspan="7" class="text-center text-muted py-5">No active leases to bill. Register a tenant first.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-
-    {% if unbilled_count %}
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
-      <span class="small text-muted">Leave the current reading blank to bill rent only (no water usage). Totals shown are estimates until generated.</span>
-      <button class="btn btn-ml-primary"><i class="bi bi-receipt me-1"></i> Generate {{ unbilled_count }} Invoice{{ unbilled_count|pluralize }}</button>
-    </div>
-    {% endif %}
+    <span class="small text-muted">Each tenant is billed their fixed monthly rent.</span>
+    <button class="btn btn-ml-primary"><i class="bi bi-receipt me-1"></i> Generate {{ unbilled_count }} Invoice{{ unbilled_count|pluralize }}</button>
   </form>
+  {% endif %}
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-  document.querySelectorAll('tr.bill-row').forEach(tr => {
-    const rent = parseFloat(tr.dataset.rent), rate = parseFloat(tr.dataset.rate);
-    const prevInput = tr.querySelector('.reading-prev');
-    const prevStatic = tr.querySelector('.reading-prev-static');
-    const cur = tr.querySelector('.reading-cur');
-    const est = tr.querySelector('.est');
-    const calc = () => {
-      const prev = parseFloat(prevInput ? prevInput.value : prevStatic.dataset.value) || 0;
-      let c = cur.value === '' ? prev : parseFloat(cur.value);
-      if (isNaN(c)) c = prev;
-      const total = rent + Math.max(c - prev, 0) * rate;
-      est.textContent = 'KES ' + Math.round(total).toLocaleString();
-    };
-    [prevInput, cur].forEach(el => el && el.addEventListener('input', calc));
-    calc();
-  });
-</script>
 {% endblock %}

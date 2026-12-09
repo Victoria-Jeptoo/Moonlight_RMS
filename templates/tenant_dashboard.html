@@ -1,10 +1,195 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="container py-5">
-  <h2 class="fw-bold">Tenant Dashboard</h2>
-  <p class="text-muted">Welcome back, {{ user.first_name }}. Full dashboard coming in Step 4.</p>
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-    <button class="btn btn-outline-secondary btn-sm">Sign out</button>
-  </form>
+{% extends 'tenant_base.html' %}
+{% load humanize %}
+{% block title %}My Dashboard | {{ PROPERTY.name }}{% endblock %}
+
+{% block page %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-0">Welcome back, {{ user.first_name }}</h3>
+  <p class="text-muted small mb-0">View your rent, receipts and repair requests.</p>
 </div>
+
+{% if not lease %}
+<div class="panel text-center py-5">
+  <i class="bi bi-house-x fs-1 text-muted d-block mb-2"></i>
+  <h6 class="fw-bold">No active unit yet</h6>
+  <p class="text-muted small mb-0">Please contact the property office to have a unit assigned to your account.</p>
+</div>
+{% else %}
+
+<!-- Unit + balance -->
+<div class="row g-3 mb-4" id="unit">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Unit details</h6>
+        <span class="status-pill paid">Active lease</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-6 col-md-4"><div class="stat-label">Unit</div><div class="fw-semibold">{{ lease.unit.unit_number }}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Block</div><div class="fw-semibold">{{ lease.unit.block.name }}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Type</div><div class="fw-semibold">{{ lease.unit.unit_type }}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Floor</div><div class="fw-semibold">{{ lease.unit.floor }}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Size</div><div class="fw-semibold">{% if lease.unit.size_sqm %}{{ lease.unit.size_sqm }} m²{% else %}&mdash;{% endif %}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Monthly rent</div><div class="fw-semibold">KES {{ lease.rent_amount|floatformat:0|intcomma }}</div></div>
+        <div class="col-6 col-md-4"><div class="stat-label">Lease start</div><div class="fw-semibold">{{ lease.start_date|date:"M j, Y" }}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Rent balance</h6>
+        {% if unpaid %}
+          <span class="status-pill {% if any_overdue %}arrears{% else %}pending{% endif %}">{% if any_overdue %}Overdue{% else %}Unpaid{% endif %}</span>
+        {% else %}
+          <span class="status-pill paid">Paid up</span>
+        {% endif %}
+      </div>
+
+      {% if unpaid %}
+        <div class="mb-3">
+          {% for x in unpaid %}
+          <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+            <div>
+              <div class="fw-semibold">{{ x.inv.period|date:"F Y" }} rent</div>
+              <div class="text-muted">Due {{ x.inv.due_date|date:"M j" }}{% if x.overdue %} &middot; <span class="text-danger fw-semibold">overdue</span>{% endif %}</div>
+            </div>
+            <div class="fw-semibold">KES {{ x.inv.total_amount|floatformat:0|intcomma }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+          <span class="stat-label">Total due</span>
+          <span class="fs-3 fw-bold">KES {{ total_due|floatformat:0|intcomma }}</span>
+        </div>
+        <button class="btn btn-ml-green w-100 py-2" data-bs-toggle="modal" data-bs-target="#payModal">
+          <i class="bi bi-phone me-1"></i> Pay via M-Pesa
+        </button>
+      {% else %}
+        <div class="text-center py-3">
+          <i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>
+          <div class="fw-semibold">You have no outstanding rent.</div>
+        </div>
+      {% endif %}
+      <p class="small text-muted mt-3 mb-0">Rent includes water. Electricity is paid separately and is not billed here.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Receipts + report issue -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8" id="receipts">
+    <div class="panel h-100">
+      <h6 class="fw-bold mb-3">Payment receipt history</h6>
+      <div class="table-responsive">
+        <table class="table align-middle ll-table mb-0">
+          <thead><tr><th>Receipt no.</th><th>Period</th><th>Date paid</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for r in receipts %}
+            <tr>
+              <td class="fw-semibold">{{ r.mpesa_receipt_number|default:"&mdash;" }}</td>
+              <td>{{ r.period|date:"F Y" }}</td>
+              <td>{{ r.paid_at|date:"M j, Y"|default:"&mdash;" }}</td>
+              <td>KES {{ r.total_amount|floatformat:0|intcomma }}</td>
+              <td><span class="status-pill paid">Paid</span></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-4">No payments yet. Receipts appear here after you pay.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4" id="repairs">
+    <div class="panel h-100">
+      <h6 class="fw-bold mb-1">Report a repair issue</h6>
+      <p class="small text-muted">Submit a maintenance request for {{ lease.unit.unit_number }}.</p>
+      <form method="post" action="{% url 'submit_ticket' %}">
+        {% csrf_token %}
+        {% include 'partials/form_fields.html' with form=ticket_form %}
+        <button class="btn btn-ml-primary w-100">Submit Repair Request</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- My tickets -->
+<div class="panel">
+  <h6 class="fw-bold mb-3">My repair requests</h6>
+  <div class="table-responsive">
+    <table class="table align-middle ll-table mb-0">
+      <thead><tr><th>Issue</th><th>Category</th><th>Submitted</th><th>Status</th><th>Landlord note</th></tr></thead>
+      <tbody>
+        {% for t in tickets %}
+        <tr>
+          <td class="fw-semibold">{{ t.title }}{% if t.description %}<div class="small text-muted fw-normal">{{ t.description|truncatechars:80 }}</div>{% endif %}</td>
+          <td>{{ t.get_category_display }}</td>
+          <td>{{ t.created_at|date:"M j, Y" }}</td>
+          <td><span class="status-pill {{ t.status }}">{{ t.get_status_display }}</span></td>
+          <td class="small">{{ t.landlord_note|default:"&mdash;" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">No repair requests yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pay modal -->
+{% if unpaid %}
+<div class="modal fade" id="payModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" action="{% url 'pay_mpesa' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Pay via M-Pesa</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="payInvoice">Invoice</label>
+          <select name="invoice" id="payInvoice" class="form-select">
+            {% for x in unpaid %}
+              <option value="{{ x.inv.pk }}" data-amount="{{ x.inv.total_amount|floatformat:0 }}">{{ x.inv.period|date:"F Y" }} rent{% if x.overdue %} (overdue){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="payPhone">M-Pesa phone number</label>
+          <input type="tel" name="phone" id="payPhone" class="form-control" value="0{{ user.phone|slice:'3:' }}" required>
+          <div class="form-text">You will receive a payment prompt on this number.</div>
+        </div>
+        <div class="d-flex justify-content-between align-items-baseline bg-light rounded p-3">
+          <span class="stat-label">Amount</span>
+          <span class="fs-4 fw-bold" id="payAmount">KES 0</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-ml-green">Confirm &amp; Pay</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const sel = document.getElementById('payInvoice');
+  const amt = document.getElementById('payAmount');
+  if (sel && amt) {
+    const update = () => {
+      amt.textContent = 'KES ' + Number(sel.selectedOptions[0].dataset.amount).toLocaleString();
+    };
+    sel.addEventListener('change', update);
+    update();
+  }
+</script>
 {% endblock %}

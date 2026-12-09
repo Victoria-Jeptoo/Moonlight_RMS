@@ -50,7 +50,7 @@ class UnitInline(admin.TabularInline):
 
 @admin.register(Block)
 class BlockAdmin(admin.ModelAdmin):
-    list_display = ('name', 'tagline', 'owner', 'rent_min', 'rent_max', 'water_rate_per_unit', 'is_active')
+    list_display = ('name', 'tagline', 'owner', 'rent_min', 'rent_max', 'is_active')
     inlines = [UnitInline]
 
 
@@ -69,9 +69,9 @@ class LeaseAdmin(admin.ModelAdmin):
 
 @admin.register(Invoice)
 class InvoiceAdmin(admin.ModelAdmin):
-    list_display = ('lease', 'period', 'rent_amount', 'water_amount', 'total_amount', 'status')
+    list_display = ('lease', 'period', 'rent_amount', 'total_amount', 'status', 'mpesa_receipt_number')
     list_filter = ('status', 'period')
-    readonly_fields = ('water_amount', 'total_amount')
+    readonly_fields = ('total_amount',)
 
 
 @admin.register(MpesaPayment)

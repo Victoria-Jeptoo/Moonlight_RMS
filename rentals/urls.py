@@ -11,7 +11,9 @@ urlpatterns = [
     path('portal/', views.portal_home, name='portal_home'),
     path('landlord/dashboard/', views.landlord_dashboard, name='landlord_dashboard'),
     path('tenant/dashboard/', views.tenant_dashboard, name='tenant_dashboard'),
-        path('landlord/units/add/', views.add_unit, name='add_unit'),
+    path('landlord/units/add/', views.add_unit, name='add_unit'),
     path('landlord/tenants/register/', views.register_tenant, name='register_tenant'),
     path('landlord/billing/', views.landlord_billing, name='landlord_billing'),
+    path('tenant/repairs/submit/', views.submit_ticket, name='submit_ticket'),
+    path('tenant/pay/', views.pay_mpesa, name='pay_mpesa'),
 ]

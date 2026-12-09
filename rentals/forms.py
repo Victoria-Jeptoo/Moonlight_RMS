@@ -6,7 +6,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from .models import Block, Lease, Unit, User, normalize_phone
+from .models import Block, Lease, MaintenanceTicket, Unit, User, normalize_phone
 
 
 class PhoneLoginForm(AuthenticationForm):
@@ -89,3 +89,15 @@ class TenantRegistrationForm(BootstrapMixin, forms.Form):
             rent_amount=d['unit'].monthly_rent, deposit=d['deposit'] or 0,
         )
         return user, temp_password
+class MaintenanceTicketForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = MaintenanceTicket
+        fields = ['category', 'title', 'description']
+        labels = {'title': 'Issue summary', 'description': 'Details'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['title'].widget.attrs['placeholder'] = 'e.g. Kitchen tap is dripping'
+        self.fields['description'].widget = forms.Textarea(
+            attrs={'rows': 3, 'placeholder': 'Describe the problem and where it is.'})
+        self._style()

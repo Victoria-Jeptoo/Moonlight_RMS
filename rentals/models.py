@@ -79,16 +79,13 @@ class Block(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
         related_name='blocks', limit_choices_to={'role': 'landlord'},
     )
-    name = models.CharField(max_length=50)                 # "Block A"
-    tagline = models.CharField(max_length=100, blank=True)  # "Family Wing"
+    name = models.CharField(max_length=50)                  # "Acacia"
+    tagline = models.CharField(max_length=100, blank=True)  # "Single Rooms & Bedsitters"
     description = models.TextField(blank=True)
     amenities = models.TextField(blank=True, help_text='One amenity per line')
     photo = models.ImageField(upload_to='blocks/', blank=True)
     rent_min = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     rent_max = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    water_rate_per_unit = models.DecimalField(
-        max_digits=8, decimal_places=2, default=100,
-        help_text='KES per water unit (m³)')
     address = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)  # Phase 2: hide unlisted blocks
     created_at = models.DateTimeField(auto_now_add=True)
@@ -117,7 +114,7 @@ class Unit(models.Model):
     block = models.ForeignKey(Block, on_delete=models.CASCADE, related_name='units')
     unit_number = models.CharField(max_length=20)           # "A-204"
     floor = models.PositiveSmallIntegerField(default=0)
-    unit_type = models.CharField(max_length=50, help_text='e.g. 2 Bedroom Balcony')
+    unit_type = models.CharField(max_length=50, help_text='e.g. Bedsitter, Single Room')
     size_sqm = models.DecimalField(max_digits=6, decimal_places=1, null=True, blank=True)
     monthly_rent = models.DecimalField(max_digits=10, decimal_places=2)
     is_active = models.BooleanField(default=True)
@@ -172,6 +169,8 @@ class Lease(models.Model):
 
 # ---------------------------------------------------------------- Billing
 class Invoice(models.Model):
+    """Rent-only invoice. Water is included in rent; electricity is not billed here."""
+
     class Status(models.TextChoices):
         UNPAID = 'UNPAID', 'Unpaid'
         PAID = 'PAID', 'Paid'
@@ -181,10 +180,6 @@ class Invoice(models.Model):
     due_date = models.DateField()
 
     rent_amount = models.DecimalField(max_digits=10, decimal_places=2)
-    water_previous = models.DecimalField(max_digits=8, decimal_places=2, default=0)
-    water_current = models.DecimalField(max_digits=8, decimal_places=2, default=0)
-    water_rate = models.DecimalField(max_digits=8, decimal_places=2, default=0)
-    water_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, editable=False)
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, editable=False)
 
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNPAID)
@@ -196,13 +191,8 @@ class Invoice(models.Model):
         ordering = ['-period']
         unique_together = ('lease', 'period')
 
-    @property
-    def water_units(self):
-        return max(self.water_current - self.water_previous, 0)
-
     def save(self, *args, **kwargs):
-        self.water_amount = self.water_units * self.water_rate
-        self.total_amount = self.rent_amount + self.water_amount
+        self.total_amount = self.rent_amount
         super().save(*args, **kwargs)
 
     def __str__(self):

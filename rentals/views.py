@@ -1,5 +1,4 @@
 from datetime import datetime, timedelta
-from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
@@ -12,8 +11,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .decorators import landlord_required, role_home, tenant_required
-from .forms import PhoneLoginForm, TenantRegistrationForm, UnitForm
-from .models import Block, Invoice, Lease, Unit
+from .forms import MaintenanceTicketForm, PhoneLoginForm, TenantRegistrationForm, UnitForm
+from .models import Block, Invoice, Lease, MaintenanceTicket, Unit, normalize_phone
 
 
 # ------------------------------------------------------------ public / auth
@@ -180,6 +179,7 @@ def _parse_period(raw):
 
 @landlord_required
 def landlord_billing(request):
+    """Rent-only invoices (water is included in rent; electricity is not billed here)."""
     blocks, selected, scope = _selected_blocks(request)
     period = _parse_period(request.GET.get('month'))
     next_month = (period.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -187,71 +187,101 @@ def landlord_billing(request):
 
     leases = list(
         Lease.objects.filter(unit__block__in=scope, is_active=True, start_date__lt=next_month)
-        .select_related('tenant', 'unit__block').order_by('unit__block__name', 'unit__unit_number')
+        .select_related('tenant', 'unit__block')
+        .order_by('unit__block__name', 'unit__unit_number')
     )
     existing = {i.lease_id: i for i in Invoice.objects.filter(lease__in=leases, period=period)}
-    last_reading = {}
-    for inv in (Invoice.objects.filter(lease__in=leases, period__lt=period)
-                .order_by('lease_id', '-period')):
-        last_reading.setdefault(inv.lease_id, inv.water_current)
-
-    rows = []
-    for lease in leases:
-        has_prev = lease.id in last_reading
-        rows.append({
-            'lease': lease,
-            'invoice': existing.get(lease.id),
-            'prev': last_reading.get(lease.id, Decimal('0')),
-            'prev_editable': not has_prev,   # first bill: landlord enters starting meter reading
-            'rate': lease.unit.block.water_rate_per_unit,
-            'posted_previous': '', 'posted_current': '',
-        })
+    rows = [{'lease': l, 'invoice': existing.get(l.id)} for l in leases]
+    unbilled = [r['lease'] for r in rows if not r['invoice']]
 
     if request.method == 'POST':
-        to_create, errors = [], []
-        for r in rows:
-            if r['invoice']:
-                continue
-            lid = r['lease'].id
-            prev_raw = request.POST.get(f'previous_{lid}', '').strip()
-            cur_raw = request.POST.get(f'current_{lid}', '').strip()
-            r['posted_previous'], r['posted_current'] = prev_raw, cur_raw
-            label = r['lease'].unit.unit_number
-            try:
-                prev = Decimal(prev_raw) if (r['prev_editable'] and prev_raw) else r['prev']
-                cur = Decimal(cur_raw) if cur_raw else prev
-            except InvalidOperation:
-                errors.append(f'{label}: meter readings must be numbers.')
-                continue
-            if prev < 0 or cur < prev:
-                errors.append(f'{label}: current reading cannot be lower than the previous reading.')
-                continue
-            to_create.append((r['lease'], prev, cur))
-
-        if errors:
-            for e in errors:
-                messages.error(request, e)
-        elif not to_create:
+        if not unbilled:
             messages.info(request, 'Nothing to generate. Everyone is already billed for this month.')
         else:
             with transaction.atomic():
-                for lease, prev, cur in to_create:
+                for lease in unbilled:
                     Invoice.objects.create(
                         lease=lease, period=period, due_date=due_date,
-                        rent_amount=lease.rent_amount,
-                        water_previous=prev, water_current=cur,
-                        water_rate=lease.unit.block.water_rate_per_unit)
-            messages.success(request, f'Generated {len(to_create)} invoice(s) for {period:%B %Y}.')
-            return redirect(request.get_full_path())
+                        rent_amount=lease.rent_amount)
+            messages.success(request, f'Generated {len(unbilled)} invoice(s) for {period:%B %Y}.')
+        return redirect(request.get_full_path())
 
     return render(request, 'landlord_billing.html', {
         'active': 'billing', 'blocks': blocks, 'selected': selected, 'period': period,
-        'rows': rows, 'unbilled_count': sum(1 for r in rows if not r['invoice']),
-        'due_date': due_date,
+        'rows': rows, 'unbilled_count': len(unbilled), 'due_date': due_date,
     })
 
 
-# ------------------------------------------------------------ tenant (placeholder until Step 4)
+# ------------------------------------------------------------ tenant views
+def _tenant_context(request, ticket_form=None):
+    user = request.user
+    today = timezone.localdate()
+    lease = user.leases.filter(is_active=True).select_related('unit__block').first()
+
+    unpaid = []
+    if lease:
+        for inv in lease.invoices.filter(status=Invoice.Status.UNPAID).order_by('period'):
+            unpaid.append({'inv': inv, 'overdue': inv.due_date < today})
+
+    receipts = (Invoice.objects.filter(lease__tenant=user, status=Invoice.Status.PAID)
+                .select_related('lease__unit').order_by('-paid_at', '-period'))
+    tickets = MaintenanceTicket.objects.filter(tenant=user).select_related('unit')
+
+    return {
+        'lease': lease,
+        'unpaid': unpaid,
+        'total_due': sum(x['inv'].total_amount for x in unpaid),
+        'any_overdue': any(x['overdue'] for x in unpaid),
+        'receipts': receipts,
+        'tickets': tickets,
+        'ticket_form': ticket_form or MaintenanceTicketForm(),
+    }
+
+
 @tenant_required
 def tenant_dashboard(request):
-    return render(request, 'tenant_dashboard.html')
+    return render(request, 'tenant_dashboard.html', _tenant_context(request))
+
+
+@tenant_required
+@require_POST
+def submit_ticket(request):
+    lease = request.user.leases.filter(is_active=True).select_related('unit').first()
+    if not lease:
+        messages.error(request, 'You need an active unit before you can report an issue.')
+        return redirect('tenant_dashboard')
+
+    form = MaintenanceTicketForm(request.POST)
+    if form.is_valid():
+        ticket = form.save(commit=False)
+        ticket.tenant = request.user
+        ticket.unit = lease.unit
+        ticket.save()
+        messages.success(request, 'Repair request submitted. You can track its status below.')
+        return redirect('tenant_dashboard')
+    return render(request, 'tenant_dashboard.html', _tenant_context(request, ticket_form=form))
+
+
+@tenant_required
+@require_POST
+def pay_mpesa(request):
+    """Placeholder: validates the request now, the real STK Push is wired in Step 5."""
+    phone = normalize_phone(request.POST.get('phone', ''))
+    if not (len(phone) == 12 and phone.startswith('254')):
+        messages.error(request, 'Enter a valid Safaricom number, e.g. 0712345678.')
+        return redirect('tenant_dashboard')
+
+    pk = request.POST.get('invoice', '')
+    invoice = None
+    if pk.isdigit():
+        invoice = Invoice.objects.filter(
+            pk=pk, lease__tenant=request.user, status=Invoice.Status.UNPAID).first()
+    if not invoice:
+        messages.error(request, 'That invoice could not be found or is already paid.')
+        return redirect('tenant_dashboard')
+
+    messages.info(
+        request,
+        f'Payment request ready: KES {invoice.total_amount:,.0f} for {invoice.period:%B %Y} '
+        f'from 0{phone[3:]}. M-Pesa STK Push goes live in Step 5.')
+    return redirect('tenant_dashboard')
