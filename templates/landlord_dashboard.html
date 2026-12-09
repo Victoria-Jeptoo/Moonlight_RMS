@@ -1,10 +1,100 @@
-{% extends 'base.html' %}
-{% block content %}
-<div class="container py-5">
-  <h2 class="fw-bold">Landlord Dashboard</h2>
-  <p class="text-muted">Welcome, {{ user.first_name }}. Full dashboard coming in Step 3.</p>
-  <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-    <button class="btn btn-outline-secondary btn-sm">Sign out</button>
-  </form>
+{% extends 'landlord_base.html' %}
+{% load humanize %}
+{% block title %}Overview | {{ PROPERTY.name }}{% endblock %}
+
+{% block page %}
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+  <div>
+    <h3 class="fw-bold mb-0">Property Overview</h3>
+    <p class="text-muted small mb-0">{{ period|date:"F Y" }} billing cycle{% if selected %} &middot; {{ selected.name }}{% else %} &middot; All blocks{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#unitModal"><i class="bi bi-plus-lg"></i> Add Unit</button>
+    <button class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#tenantModal"><i class="bi bi-person-plus"></i> Register Tenant</button>
+    <a class="btn btn-ml-primary btn-sm" href="{% url 'landlord_billing' %}{% if selected %}?block={{ selected.pk }}{% endif %}"><i class="bi bi-receipt"></i> Generate Monthly Bills</a>
+  </div>
 </div>
+
+<!-- Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg"><div class="stat-card"><div class="stat-label">Total Units</div><div class="stat-value">{{ stats.total }}</div></div></div>
+  <div class="col-6 col-lg"><div class="stat-card"><div class="stat-label">Occupied</div><div class="stat-value">{{ stats.occupied }}</div><div class="stat-sub text-success">{{ stats.occupancy_pct }}% occupancy</div></div></div>
+  <div class="col-6 col-lg"><div class="stat-card"><div class="stat-label">Vacant</div><div class="stat-value">{{ stats.vacant }}</div></div></div>
+  <div class="col-6 col-lg"><div class="stat-card"><div class="stat-label">Rent Collected</div><div class="stat-value text-success">KES {{ stats.collected|floatformat:0|intcomma }}</div><div class="stat-sub">{{ period|date:"F" }}</div></div></div>
+  <div class="col-12 col-lg"><div class="stat-card"><div class="stat-label">Arrears</div><div class="stat-value text-danger">KES {{ stats.arrears|floatformat:0|intcomma }}</div><div class="stat-sub">{{ stats.arrears_count }} tenant{{ stats.arrears_count|pluralize }} overdue</div></div></div>
+</div>
+
+<!-- Table -->
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Tenants &amp; Units</h6>
+    <div class="d-flex gap-1 flex-wrap">
+      <a href="{% url 'landlord_dashboard' %}" class="filter-pill {% if not selected %}active{% endif %}">All Blocks</a>
+      {% for b in blocks %}
+        <a href="?block={{ b.pk }}" class="filter-pill {% if selected.pk == b.pk %}active{% endif %}">{{ b.name }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table align-middle ll-table mb-0">
+      <thead>
+        <tr><th>Unit</th><th>Block</th><th>Tenant</th><th>Phone</th><th>Rent</th><th>Balance Due</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="fw-semibold">{{ r.unit.unit_number }}<div class="small text-muted fw-normal">{{ r.unit.unit_type }}</div></td>
+          <td>{{ r.unit.block.name }}</td>
+          <td>{% if r.lease %}{{ r.lease.tenant.get_full_name }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+          <td>{% if r.lease %}0{{ r.lease.tenant.phone|slice:"3:" }}{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+          <td>KES {{ r.unit.monthly_rent|floatformat:0|intcomma }}</td>
+          <td>{% if r.balance %}<span class="fw-semibold">KES {{ r.balance|floatformat:0|intcomma }}</span>{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
+          <td><span class="status-pill {{ r.status }}">{{ r.status_label }}</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-5">No units yet. Click <strong>Add Unit</strong> to create the first one.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Unit modal -->
+<div class="modal fade" id="unitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form method="post" action="{% url 'add_unit' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title fw-bold">Add Unit</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        {% if not blocks %}<div class="alert alert-warning small">Create a block in the admin panel first.</div>{% endif %}
+        {% include 'partials/form_fields.html' with form=unit_form %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-ml-primary" {% if not blocks %}disabled{% endif %}>Save Unit</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Register Tenant modal -->
+<div class="modal fade" id="tenantModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <form method="post" action="{% url 'register_tenant' %}" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title fw-bold">Register Tenant</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        {% if not has_vacant %}<div class="alert alert-warning small">There are no vacant units. Add a unit first.</div>{% endif %}
+        <p class="small text-muted">A login is created automatically with a temporary password. The tenant must change it on first sign-in.</p>
+        {% include 'partials/form_fields.html' with form=tenant_form %}
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-ml-primary" {% if not has_vacant %}disabled{% endif %}>Register &amp; Assign Unit</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if open_modal %}
+<script>
+  new bootstrap.Modal(document.getElementById('{{ open_modal }}')).show();
+</script>
+{% endif %}
 {% endblock %}

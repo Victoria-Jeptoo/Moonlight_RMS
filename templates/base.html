@@ -37,16 +37,9 @@
 </nav>
 {% endblock %}
 
-{% if messages %}
-<div class="container mt-3">
-  {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-      {{ message }}
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-  {% endfor %}
-</div>
-{% endif %}
+{% block messages %}
+{% if messages %}<div class="container mt-3">{% include 'partials/messages.html' %}</div>{% endif %}
+{% endblock %}
 
 {% block content %}{% endblock %}
 {% block footer %}{% endblock %}
