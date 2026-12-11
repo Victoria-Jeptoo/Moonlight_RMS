@@ -1,21 +1,20 @@
 {% extends 'landlord_base.html' %}
 {% load humanize %}
 {% block title %}Monthly Billing | {{ PROPERTY.name }}{% endblock %}
+{% block page_title %}Monthly Billing{% endblock %}
 
 {% block page %}
-<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-4">
+<div class="page-head">
   <div>
-    <h3 class="fw-bold mb-0">Monthly Billing</h3>
-    <p class="text-muted small mb-0">Rent invoices only. Water is included in rent and electricity is paid separately. Due {{ due_date|date:"j M Y" }}.</p>
+    <h2>Monthly billing</h2>
+    <p>Rent-only invoices, paid in full. Water is included in rent and electricity is paid separately. Due {{ due_date|date:"j M Y" }}.</p>
   </div>
   <div class="d-flex align-items-center gap-2 flex-wrap">
     <form method="get" class="d-flex align-items-center gap-2">
       {% if selected %}<input type="hidden" name="block" value="{{ selected.pk }}">{% endif %}
       <input type="month" name="month" value="{{ period|date:'Y-m' }}" class="form-control form-control-sm" onchange="this.form.submit()">
     </form>
-    <a class="btn btn-outline-secondary btn-sm" href="{% url 'export_rent_report' %}?month={{ period|date:'Y-m' }}{% if selected %}&block={{ selected.pk }}{% endif %}">
-      <i class="bi bi-download me-1"></i> Export CSV
-    </a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'export_rent_report' %}?month={{ period|date:'Y-m' }}{% if selected %}&block={{ selected.pk }}{% endif %}"><i class="bi bi-download me-1"></i> Export CSV</a>
   </div>
 </div>
 
@@ -23,35 +22,32 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
     <h6 class="fw-bold mb-0">{{ period|date:"F Y" }} invoices</h6>
     <div class="d-flex gap-1 flex-wrap">
-      <a href="?month={{ period|date:'Y-m' }}" class="filter-pill {% if not selected %}active{% endif %}">All Blocks</a>
-      {% for b in blocks %}
-        <a href="?month={{ period|date:'Y-m' }}&block={{ b.pk }}" class="filter-pill {% if selected.pk == b.pk %}active{% endif %}">{{ b.name }}</a>
-      {% endfor %}
+      <a href="?month={{ period|date:'Y-m' }}" class="filter-pill {% if not selected %}active{% endif %}">All blocks</a>
+      {% for b in blocks %}<a href="?month={{ period|date:'Y-m' }}&block={{ b.pk }}" class="filter-pill {% if selected.pk == b.pk %}active{% endif %}">{{ b.name }}</a>{% endfor %}
     </div>
   </div>
 
   <div class="table-responsive">
     <table class="table align-middle ll-table mb-0">
-      <thead>
-        <tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Due</th><th>Status</th><th>Payment</th><th></th></tr>
-      </thead>
+      <thead><tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Due</th><th>Status</th><th>Payment</th><th></th></tr></thead>
       <tbody>
         {% for r in rows %}
         <tr>
           <td class="fw-semibold">{{ r.lease.unit.unit_number }}<div class="small text-muted fw-normal">{{ r.lease.unit.block.name }}</div></td>
-          <td>{{ r.lease.tenant.get_full_name }}</td>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              <span class="avatar avatar-sm avatar-teal">{{ r.lease.tenant.initials }}</span>
+              <span class="fw-semibold">{{ r.lease.tenant.get_full_name }}</span>
+            </div>
+          </td>
           <td>KES {{ r.lease.rent_amount|floatformat:0|intcomma }}</td>
           <td>{{ due_date|date:"j M" }}</td>
           <td>
-            {% if r.invoice %}
-              <span class="status-pill {% if r.invoice.status == 'PAID' %}paid{% else %}pending{% endif %}">{{ r.invoice.get_status_display }}</span>
-            {% else %}
-              <span class="status-pill unbilled">Not billed</span>
-            {% endif %}
+            {% if r.invoice %}<span class="status-pill {% if r.invoice.status == 'PAID' %}paid{% else %}pending{% endif %}">{{ r.invoice.get_status_display }}</span>
+            {% else %}<span class="status-pill unbilled">Not billed</span>{% endif %}
           </td>
           <td class="small">
-            {% if r.invoice.status == 'PAID' %}
-              {{ r.invoice.method_label }}{% if r.invoice.receipt_reference %}<div class="text-muted">{{ r.invoice.receipt_reference }}</div>{% endif %}
+            {% if r.invoice.status == 'PAID' %}{{ r.invoice.method_label }}{% if r.invoice.receipt_reference %}<div class="text-muted">{{ r.invoice.receipt_reference }}</div>{% endif %}
             {% else %}<span class="text-muted">&mdash;</span>{% endif %}
           </td>
           <td class="text-end">
@@ -66,17 +62,17 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted py-5">No active leases to bill. Register a tenant first.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-receipt fs-2 d-block mb-2"></i>No active leases to bill. Register a tenant first.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
   {% if unbilled_count %}
-  <form method="post" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+  <form method="post" class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3 pt-3 border-top">
     {% csrf_token %}
     <span class="small text-muted">Each tenant is billed their fixed monthly rent.</span>
-    <button class="btn btn-ml-primary"><i class="bi bi-receipt me-1"></i> Generate {{ unbilled_count }} Invoice{{ unbilled_count|pluralize }}</button>
+    <button class="btn btn-ml-primary"><i class="bi bi-receipt me-1"></i> Generate {{ unbilled_count }} invoice{{ unbilled_count|pluralize }}</button>
   </form>
   {% endif %}
 </div>
@@ -105,7 +101,7 @@
         </div>
         <div class="form-text">The invoice is marked paid in full. Partial payments are not accepted.</div>
       </div>
-      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-ml-green">Mark as paid</button></div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-ml-primary">Mark as paid</button></div>
     </form>
   </div>
 </div>
@@ -113,7 +109,6 @@
 
 {% block extra_js %}
 <script>
-  const recModal = document.getElementById('recordModal');
   const recMethod = document.getElementById('recMethod');
   const recRef = document.getElementById('recRef');
   const recHint = document.getElementById('recRefHint');
@@ -123,7 +118,7 @@
     recHint.textContent = needed ? '(required)' : '(optional for cash)';
   };
   recMethod.addEventListener('change', syncRef);
-  recModal.addEventListener('show.bs.modal', (e) => {
+  document.getElementById('recordModal').addEventListener('show.bs.modal', (e) => {
     const b = e.relatedTarget;
     document.getElementById('recordForm').action = b.dataset.action;
     document.getElementById('recTenant').textContent = b.dataset.tenant;

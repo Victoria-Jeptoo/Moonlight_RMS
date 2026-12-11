@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block navbar %}{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="app-shell">
+  <aside class="app-side">
+    <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="appSidebar" aria-label="Main navigation">
+      <div class="side-body">
+        <div class="d-flex align-items-start justify-content-between">
+          <a class="side-brand" href="{% url 'landing' %}">
+            <span class="lp-brand-logo"><i class="bi bi-moon-stars-fill"></i></span>
+            <span>{{ PROPERTY.name }}<small>{% block portal_label %}Portal{% endblock %}</small></span>
+          </a>
+          <button type="button" class="btn-close btn-close-white d-lg-none mt-1" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close"></button>
+        </div>
+
+        <nav>{% block sidebar_nav %}{% endblock %}</nav>
+
+        <div class="side-foot">
+          <div class="side-user">
+            <span class="avatar">{{ user.initials }}</span>
+            <div class="minw0">
+              <div class="name text-truncate">{{ user.get_full_name|default:user.phone }}</div>
+              <div class="role">{% block user_role %}{% endblock %}</div>
+            </div>
+          </div>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button type="submit" class="side-signout"><i class="bi bi-box-arrow-left"></i> Sign out</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="app-top">
+      <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar" aria-label="Open menu">
+        <i class="bi bi-list fs-5"></i>
+      </button>
+      <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      <div class="top-meta">
+        {% block top_user %}
+        <span class="top-user"><span class="avatar avatar-sm">{{ user.initials }}</span><span class="d-none d-sm-inline">{{ user.get_full_name|default:user.phone }}</span></span>
+        {% endblock %}
+      </div>
+    </header>
+
+    <main class="app-content">
+      {% if messages %}{% include 'partials/messages.html' %}{% endif %}
+      {% block banner %}{% endblock %}
+      {% block page %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

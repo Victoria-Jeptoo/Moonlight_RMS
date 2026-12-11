@@ -68,6 +68,11 @@ class User(AbstractUser):
     def is_tenant(self):
         return self.role == self.Role.TENANT
 
+    @property
+    def initials(self):
+        letters = ''.join(part[0] for part in (self.first_name, self.last_name) if part)[:2].upper()
+        return letters or (self.phone[-2:] if self.phone else '?')
+
     def __str__(self):
         return f'{self.get_full_name() or self.phone} ({self.role})'
 
