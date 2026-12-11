@@ -25,6 +25,13 @@ def _parse_mpesa_date(value):
         return None
 
 
+def _to_decimal(value):
+    try:
+        return Decimal(str(value))
+    except (InvalidOperation, TypeError):
+        return None
+
+
 class MpesaCallbackView(APIView):
     """Safaricom posts the STK Push result here. No login, so the URL carries a secret token."""
     authentication_classes = []
@@ -52,30 +59,36 @@ class MpesaCallbackView(APIView):
             payment.result_code = result_code
             payment.result_desc = str(cb.get('ResultDesc', ''))[:255]
 
-            if result_code == 0:
-                items = (cb.get('CallbackMetadata') or {}).get('Item', [])
-                meta = {i.get('Name'): i.get('Value') for i in items}
-                try:
-                    if Decimal(str(meta.get('Amount'))) != payment.amount:
-                        logger.warning('Amount mismatch on %s: paid %s, expected %s',
-                                       checkout_id, meta.get('Amount'), payment.amount)
-                except InvalidOperation:
-                    pass
-
-                payment.status = MpesaPayment.Status.SUCCESS
-                payment.receipt_number = str(meta.get('MpesaReceiptNumber', ''))[:30]
-                payment.transaction_date = _parse_mpesa_date(meta.get('TransactionDate'))
-                payment.save()
-
-                invoice = payment.invoice
-                if invoice.status != Invoice.Status.PAID:
-                    invoice.status = Invoice.Status.PAID
-                    invoice.paid_at = payment.transaction_date or timezone.now()
-                    invoice.mpesa_receipt_number = payment.receipt_number
-                    invoice.save()
-            else:
+            if result_code != 0:
                 payment.status = MpesaPayment.Status.FAILED
                 payment.save()
+                return Response(ACK)
+
+            items = (cb.get('CallbackMetadata') or {}).get('Item', [])
+            meta = {i.get('Name'): i.get('Value') for i in items}
+            paid_amount = _to_decimal(meta.get('Amount'))
+            payment.receipt_number = str(meta.get('MpesaReceiptNumber', ''))[:30]
+            payment.transaction_date = _parse_mpesa_date(meta.get('TransactionDate'))
+
+            if paid_amount is None or paid_amount != payment.amount:
+                # money moved but not the expected amount: do NOT mark paid, flag for review
+                payment.status = MpesaPayment.Status.FAILED
+                payment.result_desc = (f'Amount mismatch: received {meta.get("Amount")}, '
+                                       f'expected {payment.amount}. Review manually.')[:255]
+                payment.save()
+                logger.error('Amount mismatch on %s (receipt %s)', checkout_id, payment.receipt_number)
+                return Response(ACK)
+
+            payment.status = MpesaPayment.Status.SUCCESS
+            payment.save()
+
+            invoice = payment.invoice
+            if invoice.status != Invoice.Status.PAID:
+                invoice.status = Invoice.Status.PAID
+                invoice.paid_at = payment.transaction_date or timezone.now()
+                invoice.payment_method = Invoice.Method.MPESA
+                invoice.mpesa_receipt_number = payment.receipt_number
+                invoice.save()
 
         return Response(ACK)
 

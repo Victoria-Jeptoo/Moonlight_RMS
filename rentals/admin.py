@@ -69,14 +69,16 @@ class LeaseAdmin(admin.ModelAdmin):
 
 @admin.register(Invoice)
 class InvoiceAdmin(admin.ModelAdmin):
-    list_display = ('lease', 'period', 'rent_amount', 'total_amount', 'status', 'mpesa_receipt_number')
-    list_filter = ('status', 'period')
+    list_display = ('lease', 'period', 'rent_amount', 'total_amount', 'status',
+                    'payment_method', 'mpesa_receipt_number')
+    list_filter = ('status', 'payment_method', 'period')
     readonly_fields = ('total_amount',)
 
 
 @admin.register(MpesaPayment)
 class MpesaPaymentAdmin(admin.ModelAdmin):
-    list_display = ('receipt_number', 'invoice', 'phone', 'amount', 'status', 'created_at')
+    list_display = ('receipt_number', 'invoice', 'phone', 'amount', 'status',
+                    'checkout_request_id', 'created_at')
     list_filter = ('status',)
 
 

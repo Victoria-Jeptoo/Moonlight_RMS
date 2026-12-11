@@ -95,7 +95,7 @@
           <tbody>
             {% for r in receipts %}
             <tr>
-              <td class="fw-semibold">{{ r.mpesa_receipt_number|default:"&mdash;" }}</td>
+              <td class="fw-semibold">{{ r.receipt_reference|default:"&mdash;" }}<div class="small text-muted fw-normal">{{ r.method_label }}</div></td>
               <td>{{ r.period|date:"F Y" }}</td>
               <td>{{ r.paid_at|date:"M j, Y"|default:"&mdash;" }}</td>
               <td>KES {{ r.total_amount|floatformat:0|intcomma }}</td>

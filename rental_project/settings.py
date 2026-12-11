@@ -145,6 +145,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # Auth 
 AUTH_USER_MODEL = 'rentals.User'
+AUTHENTICATION_BACKENDS = ['rentals.backends.PhoneOrEmailBackend']
 LOGIN_URL = '/login/'
 LOGOUT_REDIRECT_URL = '/'
 

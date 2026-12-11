@@ -8,10 +8,15 @@
     <h3 class="fw-bold mb-0">Monthly Billing</h3>
     <p class="text-muted small mb-0">Rent invoices only. Water is included in rent and electricity is paid separately. Due {{ due_date|date:"j M Y" }}.</p>
   </div>
-  <form method="get" class="d-flex align-items-center gap-2">
-    {% if selected %}<input type="hidden" name="block" value="{{ selected.pk }}">{% endif %}
-    <input type="month" name="month" value="{{ period|date:'Y-m' }}" class="form-control form-control-sm" onchange="this.form.submit()">
-  </form>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <form method="get" class="d-flex align-items-center gap-2">
+      {% if selected %}<input type="hidden" name="block" value="{{ selected.pk }}">{% endif %}
+      <input type="month" name="month" value="{{ period|date:'Y-m' }}" class="form-control form-control-sm" onchange="this.form.submit()">
+    </form>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'export_rent_report' %}?month={{ period|date:'Y-m' }}{% if selected %}&block={{ selected.pk }}{% endif %}">
+      <i class="bi bi-download me-1"></i> Export CSV
+    </a>
+  </div>
 </div>
 
 <div class="panel">
@@ -28,7 +33,7 @@
   <div class="table-responsive">
     <table class="table align-middle ll-table mb-0">
       <thead>
-        <tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Due</th><th>Status</th></tr>
+        <tr><th>Unit</th><th>Tenant</th><th>Rent</th><th>Due</th><th>Status</th><th>Payment</th><th></th></tr>
       </thead>
       <tbody>
         {% for r in rows %}
@@ -44,9 +49,24 @@
               <span class="status-pill unbilled">Not billed</span>
             {% endif %}
           </td>
+          <td class="small">
+            {% if r.invoice.status == 'PAID' %}
+              {{ r.invoice.method_label }}{% if r.invoice.receipt_reference %}<div class="text-muted">{{ r.invoice.receipt_reference }}</div>{% endif %}
+            {% else %}<span class="text-muted">&mdash;</span>{% endif %}
+          </td>
+          <td class="text-end">
+            {% if r.invoice and r.invoice.status == 'UNPAID' %}
+            <button class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#recordModal"
+                    data-action="{% url 'record_payment' r.invoice.pk %}"
+                    data-tenant="{{ r.lease.tenant.get_full_name }}"
+                    data-unit="{{ r.lease.unit.unit_number }}"
+                    data-period="{{ r.invoice.period|date:'F Y' }}"
+                    data-amount="{{ r.invoice.total_amount|floatformat:0 }}">Mark paid</button>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-5">No active leases to bill. Register a tenant first.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-5">No active leases to bill. Register a tenant first.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -60,4 +80,59 @@
   </form>
   {% endif %}
 </div>
+
+<!-- Record manual payment modal -->
+<div class="modal fade" id="recordModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" id="recordForm" class="modal-content">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="modal-header"><h5 class="modal-title fw-bold">Record payment</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="mb-3"><strong id="recTenant"></strong> &middot; <span id="recUnit"></span> &middot; <span id="recPeriod"></span><br>
+          <span class="text-muted small">Full amount:</span> <strong id="recAmount"></strong></p>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold" for="recMethod">Paid by</label>
+          <select name="method" id="recMethod" class="form-select" required>
+            <option value="CASH">Cash</option>
+            <option value="BANK">Bank transfer</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="mb-1">
+          <label class="form-label small fw-semibold" for="recRef">Reference <span class="text-muted fw-normal" id="recRefHint">(optional for cash)</span></label>
+          <input type="text" name="reference" id="recRef" maxlength="60" class="form-control" placeholder="Bank slip no. or short note">
+        </div>
+        <div class="form-text">The invoice is marked paid in full. Partial payments are not accepted.</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-ml-green">Mark as paid</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const recModal = document.getElementById('recordModal');
+  const recMethod = document.getElementById('recMethod');
+  const recRef = document.getElementById('recRef');
+  const recHint = document.getElementById('recRefHint');
+  const syncRef = () => {
+    const needed = recMethod.value !== 'CASH';
+    recRef.required = needed;
+    recHint.textContent = needed ? '(required)' : '(optional for cash)';
+  };
+  recMethod.addEventListener('change', syncRef);
+  recModal.addEventListener('show.bs.modal', (e) => {
+    const b = e.relatedTarget;
+    document.getElementById('recordForm').action = b.dataset.action;
+    document.getElementById('recTenant').textContent = b.dataset.tenant;
+    document.getElementById('recUnit').textContent = b.dataset.unit;
+    document.getElementById('recPeriod').textContent = b.dataset.period;
+    document.getElementById('recAmount').textContent = 'KES ' + Number(b.dataset.amount).toLocaleString();
+    recMethod.value = 'CASH';
+    recRef.value = '';
+    syncRef();
+  });
+</script>
 {% endblock %}

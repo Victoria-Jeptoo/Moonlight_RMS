@@ -10,13 +10,18 @@ from .models import Block, Lease, MaintenanceTicket, Unit, User, normalize_phone
 
 
 class PhoneLoginForm(AuthenticationForm):
+    """Login form: the username box accepts a phone number or an email."""
     error_messages = {
-        'invalid_login': 'Incorrect phone number or password.',
+        'invalid_login': 'Incorrect phone/email or password.',
         'inactive': 'This account is inactive.',
     }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].max_length = 254
+
     def clean_username(self):
-        return normalize_phone(self.cleaned_data['username'])
+        return self.cleaned_data['username'].strip()
 
 
 class BootstrapMixin:
@@ -42,16 +47,16 @@ class UnitForm(BootstrapMixin, forms.ModelForm):
         self.fields['block'].queryset = Block.objects.filter(owner=owner)
         self.fields['block'].empty_label = None
         self.fields['unit_number'].widget.attrs['placeholder'] = 'e.g. A-204'
-        self.fields['unit_type'].widget.attrs['placeholder'] = 'e.g. 2 Bedroom Balcony'
+        self.fields['unit_type'].widget.attrs['placeholder'] = 'e.g. Bedsitter'
         self._style()
 
 
 class TenantRegistrationForm(BootstrapMixin, forms.Form):
     first_name = forms.CharField(max_length=150)
     last_name = forms.CharField(max_length=150, required=False)
-    phone = forms.CharField(max_length=15, help_text='This becomes their login, e.g. 0712345678')
+    phone = forms.CharField(max_length=15, help_text='Login and M-Pesa number, e.g. 0712345678')
+    email = forms.EmailField(required=False, help_text='Optional. The tenant can also sign in with it.')
     national_id = forms.CharField(max_length=20, required=False, label='National ID')
-    email = forms.EmailField(required=False)
     unit = forms.ModelChoiceField(queryset=Unit.objects.none(), label='Vacant unit')
     start_date = forms.DateField(widget=forms.DateInput(attrs={'type': 'date'}), initial=date.today)
     deposit = forms.DecimalField(min_value=0, max_digits=10, decimal_places=2,
@@ -74,6 +79,12 @@ class TenantRegistrationForm(BootstrapMixin, forms.Form):
             raise ValidationError('A user with this phone number already exists.')
         return phone
 
+    def clean_email(self):
+        email = self.cleaned_data['email'].strip().lower()
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise ValidationError('A user with this email already exists.')
+        return email
+
     @transaction.atomic
     def save(self):
         d = self.cleaned_data
@@ -89,6 +100,8 @@ class TenantRegistrationForm(BootstrapMixin, forms.Form):
             rent_amount=d['unit'].monthly_rent, deposit=d['deposit'] or 0,
         )
         return user, temp_password
+
+
 class MaintenanceTicketForm(BootstrapMixin, forms.ModelForm):
     class Meta:
         model = MaintenanceTicket

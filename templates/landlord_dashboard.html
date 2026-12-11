@@ -38,7 +38,7 @@
   <div class="table-responsive">
     <table class="table align-middle ll-table mb-0">
       <thead>
-        <tr><th>Unit</th><th>Block</th><th>Tenant</th><th>Phone</th><th>Rent</th><th>Balance Due</th><th>Status</th></tr>
+        <tr><th>Unit</th><th>Block</th><th>Tenant</th><th>Phone</th><th>Rent</th><th>Balance Due</th><th>Status</th><th></th></tr>
       </thead>
       <tbody>
         {% for r in rows %}
@@ -50,9 +50,18 @@
           <td>KES {{ r.unit.monthly_rent|floatformat:0|intcomma }}</td>
           <td>{% if r.balance %}<span class="fw-semibold">KES {{ r.balance|floatformat:0|intcomma }}</span>{% else %}<span class="text-muted">&mdash;</span>{% endif %}</td>
           <td><span class="status-pill {{ r.status }}">{{ r.status_label }}</span></td>
+          <td class="text-end">
+            {% if r.lease %}
+            <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#endLeaseModal"
+                    data-action="{% url 'end_lease' r.lease.pk %}"
+                    data-tenant="{{ r.lease.tenant.get_full_name }}"
+                    data-unit="{{ r.unit.unit_number }}"
+                    data-balance="{{ r.balance|floatformat:0 }}">End lease</button>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted py-5">No units yet. Click <strong>Add Unit</strong> to create the first one.</td></tr>
+        <tr><td colspan="8" class="text-center text-muted py-5">No units yet. Click <strong>Add Unit</strong> to create the first one.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -89,9 +98,43 @@
     </form>
   </div>
 </div>
+
+<!-- End lease modal -->
+<div class="modal fade" id="endLeaseModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="post" id="endLeaseForm" class="modal-content">
+      {% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title fw-bold">End lease</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <p class="mb-2">End the lease for <strong id="endTenant"></strong> in <strong id="endUnit"></strong>?</p>
+        <p class="small text-muted">The unit becomes vacant right away and no more invoices are generated for it. Past invoices stay on record.</p>
+        <div id="endBalanceWarning" class="alert alert-warning small d-none">
+          This tenant still owes <strong id="endBalance"></strong>. It stays in your arrears total.
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="deactivate" id="deactivateTenant" checked>
+          <label class="form-check-label small" for="deactivateTenant">Also stop this tenant from signing in</label>
+        </div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">End lease</button></div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
+<script>
+  const endModal = document.getElementById('endLeaseModal');
+  endModal.addEventListener('show.bs.modal', (e) => {
+    const b = e.relatedTarget;
+    document.getElementById('endLeaseForm').action = b.dataset.action;
+    document.getElementById('endTenant').textContent = b.dataset.tenant;
+    document.getElementById('endUnit').textContent = b.dataset.unit;
+    const bal = Number(b.dataset.balance || 0);
+    document.getElementById('endBalance').textContent = 'KES ' + bal.toLocaleString();
+    document.getElementById('endBalanceWarning').classList.toggle('d-none', bal <= 0);
+  });
+</script>
 {% if open_modal %}
 <script>
   new bootstrap.Modal(document.getElementById('{{ open_modal }}')).show();

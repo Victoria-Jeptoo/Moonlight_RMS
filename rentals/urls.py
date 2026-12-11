@@ -14,7 +14,10 @@ urlpatterns = [
     path('landlord/dashboard/', views.landlord_dashboard, name='landlord_dashboard'),
     path('landlord/units/add/', views.add_unit, name='add_unit'),
     path('landlord/tenants/register/', views.register_tenant, name='register_tenant'),
+    path('landlord/leases/<int:pk>/end/', views.end_lease, name='end_lease'),
     path('landlord/billing/', views.landlord_billing, name='landlord_billing'),
+    path('landlord/invoices/<int:pk>/record-payment/', views.record_payment, name='record_payment'),
+    path('landlord/reports/rent.csv', views.export_rent_report, name='export_rent_report'),
     path('landlord/repairs/', views.landlord_repairs, name='landlord_repairs'),
     path('landlord/repairs/<int:pk>/update/', views.update_ticket, name='update_ticket'),
 

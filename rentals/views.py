@@ -1,3 +1,4 @@
+import csv
 from datetime import datetime, timedelta
 
 from django.conf import settings
@@ -6,10 +7,12 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
 from django.db.models import Prefetch, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
 from .decorators import landlord_required, role_home, tenant_required
@@ -17,6 +20,21 @@ from .forms import MaintenanceTicketForm, PhoneLoginForm, TenantRegistrationForm
 from .models import (Block, Invoice, Lease, MaintenanceTicket, MpesaPayment, Unit,
                      normalize_phone)
 from .mpesa import MpesaError, stk_push
+
+
+# ------------------------------------------------------------ small helpers
+def _redirect_next(request, default_name):
+    """Go back to the page the form was posted from, if it is a safe local URL."""
+    next_url = request.POST.get('next', '')
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect(default_name)
+
+
+def _csv_safe(value):
+    """Stop spreadsheet formula injection in exported text cells."""
+    text = str(value)
+    return "'" + text if text[:1] in ('=', '+', '-', '@') else text
 
 
 # ------------------------------------------------------------ public / auth
@@ -174,6 +192,35 @@ def register_tenant(request):
                   _dashboard_context(request, tenant_form=form, open_modal='tenantModal'))
 
 
+@landlord_required
+@require_POST
+def end_lease(request, pk):
+    """Move-out: close the lease so the unit becomes vacant and billing stops."""
+    lease = get_object_or_404(
+        Lease.objects.select_related('tenant', 'unit'),
+        pk=pk, unit__block__owner=request.user, is_active=True)
+    balance = lease.invoices.filter(status=Invoice.Status.UNPAID).aggregate(
+        t=Sum('total_amount'))['t'] or 0
+
+    with transaction.atomic():
+        lease.is_active = False
+        lease.end_date = timezone.localdate()
+        lease.save()
+        deactivated = False
+        if request.POST.get('deactivate'):
+            lease.tenant.is_active = False
+            lease.tenant.save(update_fields=['is_active'])
+            deactivated = True
+
+    msg = f'Lease ended. {lease.unit.unit_number} is now vacant.'
+    if deactivated:
+        msg += f' {lease.tenant.get_full_name()} can no longer sign in.'
+    if balance:
+        msg += f' Outstanding balance on record: KES {balance:,.0f}.'
+    messages.success(request, msg)
+    return redirect('landlord_dashboard')
+
+
 def _parse_period(raw):
     try:
         return datetime.strptime(raw, '%Y-%m').date()
@@ -216,6 +263,79 @@ def landlord_billing(request):
     })
 
 
+@landlord_required
+@require_POST
+def record_payment(request, pk):
+    """Mark an invoice paid for cash / bank / other payments made outside M-Pesa."""
+    method = request.POST.get('method', '')
+    reference = request.POST.get('reference', '').strip()[:60]
+
+    if method not in (Invoice.Method.CASH, Invoice.Method.BANK, Invoice.Method.OTHER):
+        messages.error(request, 'Choose how the payment was made.')
+        return _redirect_next(request, 'landlord_billing')
+    if method != Invoice.Method.CASH and not reference:
+        messages.error(request, 'Enter a reference (bank slip number or short note) for this payment.')
+        return _redirect_next(request, 'landlord_billing')
+
+    with transaction.atomic():
+        invoice = get_object_or_404(
+            Invoice.objects.select_for_update().select_related('lease__unit', 'lease__tenant'),
+            pk=pk, lease__unit__block__owner=request.user)
+        if invoice.status == Invoice.Status.PAID:
+            messages.info(request, 'That invoice is already paid.')
+        else:
+            invoice.status = Invoice.Status.PAID
+            invoice.paid_at = timezone.now()
+            invoice.payment_method = method
+            invoice.payment_reference = reference
+            invoice.save()
+            messages.success(
+                request,
+                f'{invoice.lease.unit.unit_number} {invoice.period:%B %Y} marked paid '
+                f'({invoice.get_payment_method_display()}).')
+    return _redirect_next(request, 'landlord_billing')
+
+
+@landlord_required
+def export_rent_report(request):
+    """Download the selected month's invoices (optionally one block) as a CSV."""
+    _, selected, scope = _selected_blocks(request)
+    period = _parse_period(request.GET.get('month'))
+    invoices = (Invoice.objects.filter(lease__unit__block__in=scope, period=period)
+                .select_related('lease__tenant', 'lease__unit__block')
+                .order_by('lease__unit__block__name', 'lease__unit__unit_number'))
+
+    filename = f'rent-report-{period:%Y-%m}'
+    if selected:
+        filename += f'-{slugify(selected.name)}'
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{filename}.csv"'
+    response.write('\ufeff')   # lets Excel read UTF-8 correctly
+
+    writer = csv.writer(response)
+    writer.writerow(['Block', 'Unit', 'Tenant', 'Phone', 'Period', 'Rent (KES)', 'Due date',
+                     'Status', 'Paid on', 'Method', 'Reference'])
+    billed = collected = 0
+    for inv in invoices:
+        lease = inv.lease
+        billed += inv.total_amount
+        if inv.status == Invoice.Status.PAID:
+            collected += inv.total_amount
+        writer.writerow([
+            _csv_safe(lease.unit.block.name), _csv_safe(lease.unit.unit_number),
+            _csv_safe(lease.tenant.get_full_name()), f'0{lease.tenant.phone[3:]}',
+            f'{inv.period:%B %Y}', f'{inv.total_amount:.2f}', inv.due_date.isoformat(),
+            inv.get_status_display(),
+            timezone.localtime(inv.paid_at).strftime('%Y-%m-%d %H:%M') if inv.paid_at else '',
+            inv.method_label, _csv_safe(inv.receipt_reference),
+        ])
+    writer.writerow([])
+    writer.writerow(['Total billed', '', '', '', '', f'{billed:.2f}'])
+    writer.writerow(['Total collected', '', '', '', '', f'{collected:.2f}'])
+    writer.writerow(['Outstanding', '', '', '', '', f'{billed - collected:.2f}'])
+    return response
+
+
 # ------------------------------------------------------------ landlord: repair requests
 @landlord_required
 def landlord_repairs(request):
@@ -252,11 +372,7 @@ def update_ticket(request, pk):
         ticket.landlord_note = request.POST.get('note', '').strip()[:255]
         ticket.save()
         messages.success(request, f'"{ticket.title}" updated to {ticket.get_status_display()}.')
-
-    next_url = request.POST.get('next', '')
-    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
-        return redirect(next_url)
-    return redirect('landlord_repairs')
+    return _redirect_next(request, 'landlord_repairs')
 
 
 # ------------------------------------------------------------ tenant views
@@ -320,7 +436,7 @@ def submit_ticket(request):
 @tenant_required
 @require_POST
 def pay_mpesa(request):
-    """Start an M-Pesa STK Push. The callback (api.MpesaCallbackView) marks the invoice paid."""
+    """Start an M-Pesa STK Push for the FULL invoice. The callback marks it paid."""
     phone = normalize_phone(request.POST.get('phone', ''))
     if not (len(phone) == 12 and phone.startswith('254')):
         messages.error(request, 'Enter a valid Safaricom number, e.g. 0712345678.')
