@@ -7,13 +7,16 @@ from django.contrib.auth.views import LoginView, PasswordChangeView
 from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .decorators import landlord_required, role_home, tenant_required
 from .forms import MaintenanceTicketForm, PhoneLoginForm, TenantRegistrationForm, UnitForm
-from .models import Block, Invoice, Lease, MaintenanceTicket, Unit, normalize_phone
+from .models import (Block, Invoice, Lease, MaintenanceTicket, MpesaPayment, Unit,
+                     normalize_phone)
+from .mpesa import MpesaError, stk_push
 
 
 # ------------------------------------------------------------ public / auth
@@ -271,6 +274,13 @@ def _tenant_context(request, ticket_form=None):
                 .select_related('lease__unit').order_by('-paid_at', '-period'))
     tickets = MaintenanceTicket.objects.filter(tenant=user).select_related('unit')
 
+    # a payment the tenant is currently waiting on (?paying=<id> after pressing Pay)
+    paying = None
+    pid = request.GET.get('paying', '')
+    if pid.isdigit():
+        paying = MpesaPayment.objects.filter(
+            pk=pid, invoice__lease__tenant=user, status=MpesaPayment.Status.PENDING).first()
+
     return {
         'lease': lease,
         'unpaid': unpaid,
@@ -278,6 +288,7 @@ def _tenant_context(request, ticket_form=None):
         'any_overdue': any(x['overdue'] for x in unpaid),
         'receipts': receipts,
         'tickets': tickets,
+        'paying': paying,
         'ticket_form': ticket_form or MaintenanceTicketForm(),
     }
 
@@ -309,7 +320,7 @@ def submit_ticket(request):
 @tenant_required
 @require_POST
 def pay_mpesa(request):
-    """Placeholder: validates the request now, the real STK Push is wired in Step 5."""
+    """Start an M-Pesa STK Push. The callback (api.MpesaCallbackView) marks the invoice paid."""
     phone = normalize_phone(request.POST.get('phone', ''))
     if not (len(phone) == 12 and phone.startswith('254')):
         messages.error(request, 'Enter a valid Safaricom number, e.g. 0712345678.')
@@ -318,14 +329,40 @@ def pay_mpesa(request):
     pk = request.POST.get('invoice', '')
     invoice = None
     if pk.isdigit():
-        invoice = Invoice.objects.filter(
-            pk=pk, lease__tenant=request.user, status=Invoice.Status.UNPAID).first()
+        invoice = (Invoice.objects.select_related('lease__unit')
+                   .filter(pk=pk, lease__tenant=request.user, status=Invoice.Status.UNPAID).first())
     if not invoice:
         messages.error(request, 'That invoice could not be found or is already paid.')
         return redirect('tenant_dashboard')
 
-    messages.info(
-        request,
-        f'Payment request ready: KES {invoice.total_amount:,.0f} for {invoice.period:%B %Y} '
-        f'from 0{phone[3:]}. M-Pesa STK Push goes live in Step 5.')
-    return redirect('tenant_dashboard')
+    amount = int(invoice.total_amount)
+    if amount < 1:
+        messages.error(request, 'This invoice has no amount to pay.')
+        return redirect('tenant_dashboard')
+
+    dashboard = reverse('tenant_dashboard')
+
+    # avoid double prompts if one was sent in the last 2 minutes
+    recent = invoice.payments.filter(
+        status=MpesaPayment.Status.PENDING,
+        created_at__gte=timezone.now() - timedelta(minutes=2)).first()
+    if recent:
+        messages.info(request, 'A payment request is already waiting. Check your phone for the M-Pesa prompt.')
+        return redirect(f'{dashboard}?paying={recent.pk}')
+
+    payment = MpesaPayment.objects.create(invoice=invoice, phone=phone, amount=amount)
+    try:
+        data = stk_push(phone=phone, amount=amount,
+                        account_reference=invoice.lease.unit.unit_number, description='Rent')
+    except MpesaError as exc:
+        payment.status = MpesaPayment.Status.FAILED
+        payment.result_desc = str(exc)[:255]
+        payment.save()
+        messages.error(request, f'Could not start the M-Pesa payment: {exc}')
+        return redirect('tenant_dashboard')
+
+    payment.merchant_request_id = data.get('MerchantRequestID', '')
+    payment.checkout_request_id = data.get('CheckoutRequestID', '')
+    payment.save()
+    messages.info(request, f'M-Pesa prompt sent to 0{phone[3:]}. Enter your PIN to complete the payment.')
+    return redirect(f'{dashboard}?paying={payment.pk}')

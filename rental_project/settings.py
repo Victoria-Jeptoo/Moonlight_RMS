@@ -10,10 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+from dotenv import load_dotenv
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -25,7 +28,10 @@ SECRET_KEY = 'django-insecure-yfnv=wu-(yhh*qrk^oo*msf2xbr$$6+p8e&4u3k!dbk9y%ndlh
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['127.0.0.1', 'localhost',
+                 '.ngrok-free.app', '.ngrok-free.dev', '.ngrok.app', '.ngrok.io']
+CSRF_TRUSTED_ORIGINS = ['https://*.ngrok-free.app', 'https://*.ngrok-free.dev',
+                        'https://*.ngrok.app', 'https://*.ngrok.io']
 
 
 # Application definition
@@ -149,10 +155,15 @@ PROPERTY_WHATSAPP = '254700000000'
 PROPERTY_EMAIL = 'info@moonlight.co.ke'
 PROPERTY_LOCATION = 'Nairobi, Kenya'
 
-# M-Pesa Daraja
-# MPESA_ENV = os.getenv('MPESA_ENV', 'sandbox')
-# MPESA_CONSUMER_KEY = os.getenv('MPESA_CONSUMER_KEY', '')
-# MPESA_CONSUMER_SECRET = os.getenv('MPESA_CONSUMER_SECRET', '')
-# MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE', '174379')
-# MPESA_PASSKEY = os.getenv('MPESA_PASSKEY', '')
-# MPESA_CALLBACK_URL = os.getenv('MPESA_CALLBACK_URL', '')
+# ---- M-Pesa Daraja ----
+MPESA_ENV = os.getenv('MPESA_ENV', 'sandbox')
+MPESA_CONSUMER_KEY = os.getenv('MPESA_CONSUMER_KEY', '')
+MPESA_CONSUMER_SECRET = os.getenv('MPESA_CONSUMER_SECRET', '')
+MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE', '174379')
+MPESA_PASSKEY = os.getenv('MPESA_PASSKEY', '')
+MPESA_PUBLIC_URL = os.getenv('MPESA_PUBLIC_URL', '').rstrip('/')
+MPESA_CALLBACK_SECRET = os.getenv('MPESA_CALLBACK_SECRET', '')
+MPESA_CALLBACK_URL = (
+    f'{MPESA_PUBLIC_URL}/api/mpesa/callback/{MPESA_CALLBACK_SECRET}/'
+    if MPESA_PUBLIC_URL and MPESA_CALLBACK_SECRET else ''
+)

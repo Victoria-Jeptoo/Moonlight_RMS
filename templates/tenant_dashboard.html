@@ -8,6 +8,13 @@
   <p class="text-muted small mb-0">View your rent, receipts and repair requests.</p>
 </div>
 
+{% if paying %}
+<div id="payBanner" class="alert alert-info d-flex align-items-center gap-2">
+  <div class="spinner-border spinner-border-sm" role="status"></div>
+  <div>Check your phone and enter your M-Pesa PIN to pay KES {{ paying.amount|floatformat:0|intcomma }}. This page updates automatically.</div>
+</div>
+{% endif %}
+
 {% if not lease %}
 <div class="panel text-center py-5">
   <i class="bi bi-house-x fs-1 text-muted d-block mb-2"></i>
@@ -192,4 +199,36 @@
     update();
   }
 </script>
+
+{% if paying %}
+<script>
+  (function () {
+    const statusUrl = "{% url 'payment_status' paying.pk %}";
+    const banner = document.getElementById('payBanner');
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      try {
+        const res = await fetch(statusUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (data.status === 'SUCCESS') {
+          clearInterval(timer);
+          banner.className = 'alert alert-success';
+          banner.textContent = 'Payment received. Receipt ' + data.receipt + '. Updating your dashboard...';
+          setTimeout(() => { window.location.href = "{% url 'tenant_dashboard' %}"; }, 1500);
+        } else if (data.status === 'FAILED') {
+          clearInterval(timer);
+          banner.className = 'alert alert-danger';
+          banner.textContent = 'Payment was not completed' + (data.message ? ': ' + data.message : '.') + ' You can try again.';
+        }
+      } catch (e) { /* keep polling */ }
+      if (tries >= 30) {
+        clearInterval(timer);
+        banner.className = 'alert alert-warning';
+        banner.textContent = 'Still waiting for confirmation. If you paid, refresh this page in a minute.';
+      }
+    }, 4000);
+  })();
+</script>
+{% endif %}
 {% endblock %}

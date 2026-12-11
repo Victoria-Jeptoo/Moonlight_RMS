@@ -200,17 +200,27 @@ class Invoice(models.Model):
 
 
 class MpesaPayment(models.Model):
+    """A payment attempt against an invoice (M-Pesa STK Push, or a manual cash/bank record)."""
+
     class Status(models.TextChoices):
         PENDING = 'PENDING', 'Pending'
         SUCCESS = 'SUCCESS', 'Success'
         FAILED = 'FAILED', 'Failed'
 
+    class Method(models.TextChoices):
+        MPESA = 'mpesa', 'M-Pesa'
+        CASH = 'cash', 'Cash'
+        BANK = 'bank', 'Bank transfer'
+        OTHER = 'other', 'Other'
+
     invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name='payments')
-    phone = models.CharField(max_length=15)
+    phone = models.CharField(max_length=15, blank=True)   # blank for cash/bank records
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     merchant_request_id = models.CharField(max_length=100, blank=True)
     checkout_request_id = models.CharField(max_length=100, blank=True, db_index=True)
     receipt_number = models.CharField(max_length=30, blank=True)
+    payment_method = models.CharField(
+        max_length=10, choices=Method.choices, default=Method.MPESA)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     result_code = models.IntegerField(null=True, blank=True)
     result_desc = models.CharField(max_length=255, blank=True)
@@ -239,7 +249,7 @@ class MaintenanceTicket(models.Model):
         RESOLVED = 'resolved', 'Resolved'
 
     tenant = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tickets')
+    settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tickets')
     unit = models.ForeignKey(Unit, on_delete=models.CASCADE, related_name='tickets')
     category = models.CharField(max_length=20, choices=Category.choices, default=Category.OTHER)
     title = models.CharField(max_length=150)
