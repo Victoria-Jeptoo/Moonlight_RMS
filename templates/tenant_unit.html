@@ -1,0 +1,79 @@
+{% extends 'tenant_base.html' %}
+{% load humanize %}
+{% block title %}My Unit & Rent | {{ PROPERTY.name }}{% endblock %}
+{% block page_title %}My Unit &amp; Rent{% endblock %}
+
+{% block banner %}
+{% if paying %}
+<div id="payBanner" class="alert alert-info d-flex align-items-center gap-2">
+  <div class="spinner-border spinner-border-sm" role="status"></div>
+  <div>Check your phone and enter your M-Pesa PIN to pay KES {{ paying.amount|floatformat:0|intcomma }}. This page updates automatically.</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block page %}
+<div class="page-head"><div><h2>My unit &amp; rent</h2><p>Your home, your lease and what you owe.</p></div></div>
+
+{% if not lease %}
+<div class="panel text-center py-5"><i class="bi bi-house-x fs-1 text-muted d-block mb-2"></i><p class="text-muted mb-0">No active unit. Please contact the property office.</p></div>
+{% else %}
+<div class="dash-grid">
+  <div class="dash-col">
+    <section class="dash-card">
+      <div class="dash-head"><h6>Unit details</h6><span class="status-pill paid">Active lease</span></div>
+      <div class="detail-grid">
+        <div><div class="stat-label">Unit</div><div class="detail-v">{{ lease.unit.unit_number }}</div></div>
+        <div><div class="stat-label">Block</div><div class="detail-v">{{ lease.unit.block.name }}</div></div>
+        <div><div class="stat-label">Type</div><div class="detail-v">{{ lease.unit.unit_type }}</div></div>
+        <div><div class="stat-label">Floor</div><div class="detail-v">{{ lease.unit.floor }}</div></div>
+        <div><div class="stat-label">Size</div><div class="detail-v">{% if lease.unit.size_sqm %}{{ lease.unit.size_sqm }} m²{% else %}&mdash;{% endif %}</div></div>
+        {% if lease.unit.block.address %}<div><div class="stat-label">Address</div><div class="detail-v">{{ lease.unit.block.address }}</div></div>{% endif %}
+      </div>
+    </section>
+    <section class="dash-card">
+      <div class="dash-head"><h6>Lease &amp; rent terms</h6></div>
+      <div class="detail-grid">
+        <div><div class="stat-label">Monthly rent</div><div class="detail-v">KES {{ lease.rent_amount|floatformat:0|intcomma }}</div></div>
+        <div><div class="stat-label">Water</div><div class="detail-v">Included in rent</div></div>
+        <div><div class="stat-label">Electricity</div><div class="detail-v">Paid separately</div></div>
+        <div><div class="stat-label">Lease start</div><div class="detail-v">{{ lease.start_date|date:"M j, Y" }}</div></div>
+        <div><div class="stat-label">Deposit</div><div class="detail-v">KES {{ lease.deposit|floatformat:0|intcomma }}</div></div>
+        <div><div class="stat-label">Payment</div><div class="detail-v">Full amount only</div></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="dash-col">
+    <section class="dash-card">
+      <div class="dash-head">
+        <h6>Rent balance</h6>
+        {% if unpaid %}<span class="status-pill {% if any_overdue %}arrears{% else %}pending{% endif %}">{% if any_overdue %}Overdue{% else %}Unpaid{% endif %}</span>{% else %}<span class="status-pill paid">Paid up</span>{% endif %}
+      </div>
+      {% if unpaid %}
+        {% for x in unpaid %}
+        <div class="list-row"><div><div class="fw-semibold">{{ x.inv.period|date:"F Y" }}</div><div class="small text-muted">Due {{ x.inv.due_date|date:"M j" }}</div></div>
+          <div class="fw-semibold">KES {{ x.inv.total_amount|floatformat:0|intcomma }}</div></div>
+        {% endfor %}
+        <div class="mt-auto pt-3">
+          <div class="d-flex justify-content-between align-items-baseline mb-2"><span class="stat-label">Total due</span><span class="fs-4 fw-bold">KES {{ total_due|floatformat:0|intcomma }}</span></div>
+          <button class="btn btn-ml-primary w-100" data-bs-toggle="modal" data-bs-target="#payModal"><i class="bi bi-phone me-1"></i> Pay via M-Pesa</button>
+        </div>
+      {% else %}<div class="empty-note"><i class="bi bi-check-circle fs-1 text-success d-block mb-2"></i>No outstanding rent.</div>{% endif %}
+    </section>
+    <section class="dash-card">
+      <div class="dash-head"><h6>Need a hand?</h6></div>
+      <p class="small text-muted">Questions about your rent or lease? Reach the property office.</p>
+      <div class="mt-auto d-grid gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="tel:{{ PROPERTY.phone }}"><i class="bi bi-telephone me-1"></i> {{ PROPERTY.phone }}</a>
+        <a class="btn btn-outline-secondary btn-sm" href="https://wa.me/{{ PROPERTY.whatsapp }}" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i> WhatsApp</a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endif %}
+
+{% include 'partials/tenant_pay.html' %}
+{% endblock %}
+
+{% block extra_js %}{% include 'partials/tenant_pay_js.html' %}{% endblock %}

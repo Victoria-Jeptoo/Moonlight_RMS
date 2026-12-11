@@ -1,0 +1,41 @@
+<script>
+  const paySel = document.getElementById('payInvoice');
+  const payAmt = document.getElementById('payAmount');
+  if (paySel && payAmt) {
+    const upd = () => { payAmt.textContent = 'KES ' + Number(paySel.selectedOptions[0].dataset.amount).toLocaleString(); };
+    paySel.addEventListener('change', upd);
+    upd();
+  }
+</script>
+{% if paying %}
+<script>
+  (function () {
+    const statusUrl = "{% url 'payment_status' paying.pk %}";
+    const banner = document.getElementById('payBanner');
+    if (!banner) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      try {
+        const res = await fetch(statusUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
+        const data = await res.json();
+        if (data.status === 'SUCCESS') {
+          clearInterval(timer);
+          banner.className = 'alert alert-success';
+          banner.textContent = 'Payment received. Receipt ' + data.receipt + '. Updating your dashboard...';
+          setTimeout(() => { window.location.href = "{% url 'tenant_dashboard' %}"; }, 1500);
+        } else if (data.status === 'FAILED') {
+          clearInterval(timer);
+          banner.className = 'alert alert-danger';
+          banner.textContent = 'Payment was not completed' + (data.message ? ': ' + data.message : '.') + ' You can try again.';
+        }
+      } catch (e) { /* keep polling */ }
+      if (tries >= 30) {
+        clearInterval(timer);
+        banner.className = 'alert alert-warning';
+        banner.textContent = 'Still waiting for confirmation. If you paid, refresh this page in a minute.';
+      }
+    }, 4000);
+  })();
+</script>
+{% endif %}

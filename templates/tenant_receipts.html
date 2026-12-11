@@ -1,0 +1,37 @@
+{% extends 'tenant_base.html' %}
+{% load humanize %}
+{% block title %}Receipts | {{ PROPERTY.name }}{% endblock %}
+{% block page_title %}Receipts{% endblock %}
+
+{% block page %}
+<div class="page-head"><div><h2>Payment receipts</h2><p>Every rent payment you have made, with its reference.</p></div></div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6"><div class="kpi"><span class="kpi-icon lime"><i class="bi bi-cash-coin"></i></span>
+    <div><div class="stat-label">Total paid</div><div class="stat-value">KES {{ total_paid|floatformat:0|intcomma }}</div></div></div></div>
+  <div class="col-sm-6"><div class="kpi"><span class="kpi-icon"><i class="bi bi-receipt"></i></span>
+    <div><div class="stat-label">Payments</div><div class="stat-value">{{ receipts|length }}</div></div></div></div>
+</div>
+
+<div class="panel">
+  <div class="table-responsive">
+    <table class="table align-middle ll-table mb-0">
+      <thead><tr><th>Reference</th><th>Period</th><th>Date paid</th><th>Method</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in receipts %}
+        <tr>
+          <td class="fw-semibold">{{ r.receipt_reference|default:"&mdash;" }}</td>
+          <td>{{ r.period|date:"F Y" }}</td>
+          <td>{% if r.paid_at %}{{ r.paid_at|date:"M j, Y" }}{% else %}&mdash;{% endif %}</td>
+          <td>{{ r.method_label|default:"&mdash;" }}</td>
+          <td>KES {{ r.total_amount|floatformat:0|intcomma }}</td>
+          <td><span class="status-pill paid">Paid</span></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-5"><i class="bi bi-receipt fs-2 d-block mb-2"></i>No payments yet. Receipts appear here after you pay.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

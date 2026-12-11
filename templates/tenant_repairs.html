@@ -1,0 +1,47 @@
+{% extends 'tenant_base.html' %}
+{% block title %}Repairs | {{ PROPERTY.name }}{% endblock %}
+{% block page_title %}Repairs{% endblock %}
+
+{% block page %}
+<div class="page-head"><div><h2>Repair requests</h2><p>Report a problem and follow it until it is resolved.</p></div></div>
+
+<div class="dash-grid">
+  <div class="dash-col" style="grid-template-rows:auto">
+    <section class="dash-card">
+      <div class="dash-head"><h6>My requests</h6></div>
+      <div class="table-responsive">
+        <table class="table align-middle ll-table mb-0">
+          <thead><tr><th>Issue</th><th>Category</th><th>Submitted</th><th>Status</th><th>Note from management</th></tr></thead>
+          <tbody>
+            {% for t in tickets %}
+            <tr>
+              <td class="fw-semibold">{{ t.title }}{% if t.description %}<div class="small text-muted fw-normal">{{ t.description|truncatechars:80 }}</div>{% endif %}</td>
+              <td>{{ t.get_category_display }}</td>
+              <td>{{ t.created_at|date:"M j, Y" }}</td>
+              <td><span class="status-pill {{ t.status }}">{{ t.get_status_display }}</span></td>
+              <td class="small">{{ t.landlord_note|default:"&mdash;" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-5"><i class="bi bi-tools fs-2 d-block mb-2"></i>No repair requests yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="dash-col" style="grid-template-rows:auto">
+    <section class="dash-card">
+      <div class="dash-head"><h6>Report an issue</h6></div>
+      {% if lease %}
+      <p class="small text-muted">For {{ lease.unit.unit_number }} &middot; {{ lease.unit.block.name }}.</p>
+      <form method="post" action="{% url 'submit_ticket' %}">
+        {% csrf_token %}
+        {% include 'partials/form_fields.html' with form=ticket_form %}
+        <button class="btn btn-ml-primary w-100">Submit request</button>
+      </form>
+      {% else %}<div class="empty-note">You need an active unit before reporting an issue.</div>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

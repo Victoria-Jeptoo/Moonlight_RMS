@@ -1,0 +1,44 @@
+{% extends 'tenant_base.html' %}
+{% load humanize %}
+{% block title %}Profile | {{ PROPERTY.name }}{% endblock %}
+{% block page_title %}Profile{% endblock %}
+
+{% block page %}
+<div class="profile-hero">
+  <span class="avatar avatar-lg">{{ user.initials }}</span>
+  <div>
+    <h2>{{ user.get_full_name|default:user.phone }}</h2>
+    <div class="sub">Tenant{% if lease %} &middot; {{ lease.unit.unit_number }}, {{ lease.unit.block.name }}{% endif %}</div>
+    <div class="sub">Member since {{ user.date_joined|date:"F Y" }}</div>
+  </div>
+  <a href="{% url 'change_password' %}" class="btn btn-ml-gold ms-auto"><i class="bi bi-key me-1"></i> Change password</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><section class="dash-card h-100">
+    <div class="dash-head"><h6>Personal details</h6></div>
+    <div class="detail-grid">
+      <div><div class="stat-label">First name</div><div class="detail-v">{{ user.first_name|default:"&mdash;" }}</div></div>
+      <div><div class="stat-label">Last name</div><div class="detail-v">{{ user.last_name|default:"&mdash;" }}</div></div>
+      <div><div class="stat-label">Phone (login)</div><div class="detail-v">0{{ user.phone|slice:"3:" }}</div></div>
+      <div><div class="stat-label">Email</div><div class="detail-v">{{ user.email|default:"Not provided" }}</div></div>
+      <div><div class="stat-label">National ID</div><div class="detail-v">{{ user.national_id|default:"Not provided" }}</div></div>
+    </div>
+  </section></div>
+
+  <div class="col-lg-6"><section class="dash-card h-100">
+    <div class="dash-head"><h6>Tenancy</h6></div>
+    {% if lease %}
+    <div class="detail-grid">
+      <div><div class="stat-label">Unit</div><div class="detail-v">{{ lease.unit.unit_number }}</div></div>
+      <div><div class="stat-label">Block</div><div class="detail-v">{{ lease.unit.block.name }}</div></div>
+      <div><div class="stat-label">Type</div><div class="detail-v">{{ lease.unit.unit_type }}</div></div>
+      <div><div class="stat-label">Monthly rent</div><div class="detail-v">KES {{ lease.rent_amount|floatformat:0|intcomma }}</div></div>
+      <div><div class="stat-label">Lease start</div><div class="detail-v">{{ lease.start_date|date:"M j, Y" }}</div></div>
+      <div><div class="stat-label">Deposit</div><div class="detail-v">KES {{ lease.deposit|floatformat:0|intcomma }}</div></div>
+    </div>
+    {% else %}<div class="empty-note">No active unit.</div>{% endif %}
+  </section></div>
+</div>
+<p class="small text-muted mt-3">To correct any of these details, contact the property office.</p>
+{% endblock %}
