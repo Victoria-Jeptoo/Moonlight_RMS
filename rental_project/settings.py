@@ -39,8 +39,11 @@ ALLOWED_HOSTS = [
     '.ngrok.app',
     '.ngrok.io',
 ]
-CSRF_TRUSTED_ORIGINS = ['https://*.ngrok-free.app', 'https://*.ngrok-free.dev',
-                        'https://*.ngrok.app', 'https://*.ngrok.io']
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.vercel.app',
+    'http://127.0.0.1:8000',
+    'http://localhost:8000',
+]
 
 
 # Application definition
