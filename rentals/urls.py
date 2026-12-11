@@ -26,6 +26,10 @@ urlpatterns = [
     path('tenant/dashboard/', views.tenant_dashboard, name='tenant_dashboard'),
     path('tenant/repairs/submit/', views.submit_ticket, name='submit_ticket'),
     path('tenant/pay/', views.pay_mpesa, name='pay_mpesa'),
+    path('tenant/unit/', views.tenant_unit, name='tenant_unit'),
+    path('tenant/receipts/', views.tenant_receipts, name='tenant_receipts'),
+    path('tenant/repairs/', views.tenant_repairs, name='tenant_repairs'),
+    path('tenant/profile/', views.tenant_profile, name='tenant_profile'),
 
     # M-Pesa / DRF
     path('api/mpesa/callback/<str:token>/', api.MpesaCallbackView.as_view(), name='mpesa_callback'),

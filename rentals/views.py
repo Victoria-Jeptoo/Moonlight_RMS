@@ -52,13 +52,14 @@ class PortalLoginView(LoginView):
     def form_valid(self, form):
         response = super().form_valid(form)
         if self.request.POST.get('remember_me'):
-            self.request.session.set_expiry(60 * 60 * 24 * 30)   
+            self.request.session.set_expiry(60 * 60 * 24 * 30)   # stay signed in for 30 days
         else:
-            self.request.session.set_expiry(0)                   
+            self.request.session.set_expiry(0)                   # sign out when the browser closes
         return response
 
     def get_success_url(self):
         return role_home(self.request.user)
+
 
 class ForcedPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
     template_name = 'change_password.html'
@@ -416,9 +417,38 @@ def _tenant_context(request, ticket_form=None):
     }
 
 
+def _tenant_page(request, template, active, **extra):
+    ctx = _tenant_context(request, ticket_form=extra.pop('ticket_form', None))
+    ctx['active'] = active
+    ctx.update(extra)
+    return render(request, template, ctx)
+
+
 @tenant_required
 def tenant_dashboard(request):
-    return render(request, 'tenant_dashboard.html', _tenant_context(request))
+    return _tenant_page(request, 'tenant_dashboard.html', 'dashboard')
+
+
+@tenant_required
+def tenant_unit(request):
+    return _tenant_page(request, 'tenant_unit.html', 'unit')
+
+
+@tenant_required
+def tenant_receipts(request):
+    total_paid = (Invoice.objects.filter(lease__tenant=request.user, status=Invoice.Status.PAID)
+                  .aggregate(t=Sum('total_amount'))['t'] or 0)
+    return _tenant_page(request, 'tenant_receipts.html', 'receipts', total_paid=total_paid)
+
+
+@tenant_required
+def tenant_repairs(request):
+    return _tenant_page(request, 'tenant_repairs.html', 'repairs')
+
+
+@tenant_required
+def tenant_profile(request):
+    return _tenant_page(request, 'tenant_profile.html', 'profile')
 
 
 @tenant_required
@@ -427,7 +457,7 @@ def submit_ticket(request):
     lease = request.user.leases.filter(is_active=True).select_related('unit').first()
     if not lease:
         messages.error(request, 'You need an active unit before you can report an issue.')
-        return redirect('tenant_dashboard')
+        return redirect('tenant_repairs')
 
     form = MaintenanceTicketForm(request.POST)
     if form.is_valid():
@@ -436,8 +466,8 @@ def submit_ticket(request):
         ticket.unit = lease.unit
         ticket.save()
         messages.success(request, 'Repair request submitted. You can track its status below.')
-        return redirect('tenant_dashboard')
-    return render(request, 'tenant_dashboard.html', _tenant_context(request, ticket_form=form))
+        return redirect('tenant_repairs')
+    return _tenant_page(request, 'tenant_repairs.html', 'repairs', ticket_form=form)
 
 
 @tenant_required
