@@ -109,6 +109,21 @@ class Block(models.Model):
     def vacant_count(self):
         return self.units.filter(is_active=True).exclude(leases__is_active=True).count()
 
+    @property
+    def listing_unit(self):
+        """A representative active unit (every unit in a block shares type and rent)."""
+        return self.units.filter(is_active=True).order_by('unit_number').first()
+
+    @property
+    def listing_rent(self):
+        unit = self.listing_unit
+        return unit.monthly_rent if unit else self.rent_min
+
+    @property
+    def listing_unit_type(self):
+        unit = self.listing_unit
+        return unit.unit_type if unit else self.tagline
+
 
 class Unit(models.Model):
     block = models.ForeignKey(Block, on_delete=models.CASCADE, related_name='units')

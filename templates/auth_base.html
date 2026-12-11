@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block navbar %}{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="lp-stars"></div>
+  <div class="auth-inner">
+    <a href="{% url 'landing' %}" class="auth-brand">
+      <span class="logo"><i class="bi bi-moon-stars-fill"></i></span>
+      <span>{{ PROPERTY.name }}</span>
+      <small>Rental Management System</small>
+    </a>
+    <div class="auth-card2">
+      {% if messages %}{% include 'partials/messages.html' %}{% endif %}
+      {% block auth_body %}{% endblock %}
+    </div>
+    <a class="auth-back2" href="{% url 'landing' %}"><i class="bi bi-arrow-left me-1"></i> Back to home</a>
+  </div>
+</div>
+{% endblock %}
