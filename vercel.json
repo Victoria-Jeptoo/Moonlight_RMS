@@ -1,0 +1,14 @@
+{
+  "builds": [
+    {
+      "src": "rental_project/wsgi.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "rental_project/wsgi.py"
+    }
+  ]
+}
