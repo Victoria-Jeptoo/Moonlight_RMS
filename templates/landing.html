@@ -37,53 +37,44 @@
 
 <!-- ================= HERO ================= -->
 <header class="lp-hero" id="top">
-  <div class="lp-stars"></div>
-  <div class="lp-moon"></div>
-
   <div class="container">
-    <span class="lp-eyebrow-light"><i class="bi bi-moon-stars-fill"></i> Moonlight Rental Management System</span>
-    <h1>Rent made simple,<br><span class="lp-grad">day and night.</span></h1>
-    <p class="lead">
-      Moonlight brings tenants and property management together on one secure portal.
-      Pay rent with M-Pesa, get instant digital receipts, report repairs online and always know where your account stands.
-    </p>
-    <div class="d-flex flex-wrap gap-3 mt-4">
-      <a href="#blocks" class="btn btn-ml-gold btn-lg">Explore our blocks <i class="bi bi-arrow-right ms-1"></i></a>
-      <a href="{% url 'login' %}" class="btn btn-ml-ghost btn-lg">Portal login</a>
+    <div class="row align-items-center g-5">
+      <div class="col-lg-7">
+        <span class="lp-eyebrow-light"><i class="bi bi-moon-stars-fill"></i> Moonlight Rental Management System</span>
+        <h1>Rent made simple,<br><span class="lp-grad">day and night.</span></h1>
+        <p class="lead">Moonlight brings tenants and property management together on one secure portal. Pay rent with M-Pesa, get instant digital receipts and report repairs online.</p>
+        <div class="d-flex flex-wrap gap-3 mt-4">
+          <a href="#blocks" class="btn btn-ml-gold btn-lg">Explore our blocks <i class="bi bi-arrow-right ms-1"></i></a>
+          <a href="{% url 'login' %}" class="btn btn-ml-ghost btn-lg">Portal login</a>
+        </div>
+        <div class="lp-stats">
+          <div class="lp-stat"><strong>{{ total_vacant }}</strong><span>Vacant unit{{ total_vacant|pluralize }}</span></div>
+          <div class="lp-stat"><strong>{{ blocks|length }}</strong><span>Residential block{{ blocks|length|pluralize }}</span></div>
+          <div class="lp-stat"><strong>M-Pesa</strong><span>Instant rent payments</span></div>
+        </div>
+      </div>
+
+      <div class="col-lg-5 d-none d-lg-block">
+        <div class="hero-card">
+          <img src="{% static 'img/acacia.jpg' %}" alt="Moonlight apartment interior">
+          <div class="hero-card-badge">
+            <i class="bi bi-door-open-fill"></i>
+            <div><strong>{{ total_vacant }}</strong> unit{{ total_vacant|pluralize }} available<small>Water included in rent</small></div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <div class="lp-stats">
-      <div class="lp-stat"><strong>{{ total_vacant }}</strong><span>Vacant unit{{ total_vacant|pluralize }} available</span></div>
-      <div class="lp-stat"><strong>{{ blocks|length }}</strong><span>Residential block{{ blocks|length|pluralize }}</span></div>
-      <div class="lp-stat"><strong>M-Pesa</strong><span>Instant rent payments</span></div>
-      <div class="lp-stat"><strong>24/7</strong><span>Online repair requests</span></div>
+    <div class="hero-strip">
+      {% for block in blocks|slice:":2" %}
+      <div class="hs-item">
+        <span class="hs-icon"><i class="bi bi-buildings"></i></span>
+        <div><div class="k">{{ block.name }} &middot; {{ block.listing_unit_type|default:"Residential" }}</div><div class="v">KES {{ block.listing_rent|floatformat:0|intcomma }} / month</div></div>
+      </div>
+      {% endfor %}
+      <a href="#blocks" class="btn btn-ml-primary px-4">View availability</a>
     </div>
   </div>
-
-  <svg class="lp-skyline" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-    <defs>
-      <pattern id="winA" width="16" height="20" patternUnits="userSpaceOnUse"><rect x="4" y="5" width="7" height="9" rx="1" fill="#F6C75A" opacity=".85"/></pattern>
-      <pattern id="winB" width="22" height="26" patternUnits="userSpaceOnUse"><rect x="6" y="7" width="8" height="11" rx="1" fill="#EAF8BF" opacity=".5"/></pattern>
-      <linearGradient id="bldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0E2D57"/><stop offset="1" stop-color="#00112E"/></linearGradient>
-    </defs>
-    <g fill="url(#bldg)">
-      <rect x="0" y="140" width="120" height="120"/><rect x="110" y="90" width="90" height="170"/><rect x="190" y="160" width="130" height="100"/>
-      <rect x="310" y="70" width="100" height="190"/><rect x="400" y="120" width="140" height="140"/><rect x="530" y="50" width="110" height="210"/>
-      <rect x="630" y="140" width="150" height="120"/><rect x="770" y="80" width="100" height="180"/><rect x="860" y="110" width="140" height="150"/>
-      <rect x="990" y="60" width="120" height="200"/><rect x="1100" y="130" width="130" height="130"/><rect x="1220" y="85" width="110" height="175"/>
-      <rect x="1320" y="150" width="120" height="110"/>
-      <rect x="588" y="28" width="3" height="24"/><rect x="1046" y="38" width="3" height="24"/>
-    </g>
-    <g fill="url(#winA)">
-      <rect x="10" y="154" width="100" height="96"/><rect x="320" y="84" width="80" height="166"/><rect x="410" y="134" width="120" height="116"/>
-      <rect x="640" y="154" width="130" height="96"/><rect x="870" y="124" width="120" height="126"/><rect x="1110" y="144" width="110" height="106"/>
-      <rect x="1330" y="164" width="100" height="86"/>
-    </g>
-    <g fill="url(#winB)">
-      <rect x="120" y="104" width="70" height="146"/><rect x="200" y="174" width="110" height="76"/><rect x="540" y="64" width="90" height="186"/>
-      <rect x="780" y="94" width="80" height="156"/><rect x="1000" y="74" width="100" height="176"/><rect x="1230" y="99" width="90" height="151"/>
-    </g>
-  </svg>
 </header>
 
 <!-- ================= BLOCKS ================= -->
