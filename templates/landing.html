@@ -37,9 +37,6 @@
 
 <!-- ================= HERO ================= -->
 <header class="lp-hero" id="top">
-  <div class="lp-stars"></div>
-  <div class="lp-moon"></div>
-
   <div class="container">
     <span class="lp-eyebrow-light"><i class="bi bi-moon-stars-fill"></i> Moonlight Rental Management System</span>
     <h1>Rent made simple,<br><span class="lp-grad">day and night.</span></h1>
@@ -100,11 +97,9 @@
       <div class="col-md-6 col-xl-5">
         <article class="bk-card">
           <div class="bk-media">
-            {% if block.photo %}
-              <img src="{{ block.photo.url }}" alt="{{ block.name }} apartments" loading="lazy">
-            {% else %}
-              <div class="bk-placeholder"><i class="bi bi-buildings"></i></div>
-            {% endif %}
+            {% with photo='img/'|add:block.name|lower|add:'.jpg' %}
+            <img src="{% static photo %}" alt="{{ block.name }}" loading="lazy">
+            {% endwith %}
             {% if block.vacant_count %}
               <span class="bk-badge"><i class="bi bi-check-circle-fill me-1"></i>{{ block.vacant_count }} unit{{ block.vacant_count|pluralize }} vacant</span>
             {% else %}
