@@ -336,3 +336,57 @@ a.top-user:hover { color: var(--ml-teal); }
   background: radial-gradient(420px 200px at 95% 0%, rgba(236,164,0,.35), transparent 70%), linear-gradient(135deg, var(--ml-navy), var(--ml-slate)); }
 .profile-hero h2 { margin: 0; font-size: 1.5rem; }
 .profile-hero .sub { color: rgba(255,255,255,.72); font-size: .92rem; }
+
+/* ========== LAYOUT + HERO FIXES (keep last) ========== */
+
+/* Dashboards: use the full width, centred on very large screens */
+.app-content { max-width: 1760px; margin-inline: auto; padding: clamp(1rem, 2vw, 2.25rem); }
+
+/* KPI cards: fit as many as the space allows, all equal */
+.app-content .row:has(> div > .kpi) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem; margin-inline: 0;
+}
+.app-content .row:has(> div > .kpi) > * { width: auto; max-width: none; margin: 0; padding: 0; }
+
+/* Hero: one clear photo with a soft navy shade behind the text */
+.lp-stars, .lp-hero .lp-moon, .lp-hero .lp-skyline { display: none; }
+.lp-hero { min-height: min(100svh, 900px); padding: 8rem 0 4rem; background: var(--ml-navy); }
+.lp-hero::before { opacity: 1; background-position: center 60%; }
+.lp-hero::after {
+  background:
+    linear-gradient(90deg, rgba(0,17,46,.94) 0%, rgba(0,17,46,.76) 45%, rgba(0,17,46,.25) 100%),
+    linear-gradient(0deg, rgba(0,17,46,.6), transparent 45%);
+}
+
+/* Block photos keep their shape at every width */
+.bk-media { height: auto; aspect-ratio: 16 / 10; }
+
+/* Large desktops */
+@media (min-width: 1600px) {
+  .lp-nav .container, .lp-hero .container, .lp-section .container, .site-footer .container { max-width: 1440px; }
+  .lp-hero h1 { font-size: 4.6rem; }
+  .app-shell { --side-w: 290px; }
+}
+
+/* Short laptop screens */
+@media (min-width: 992px) and (max-height: 750px) {
+  .lp-hero { padding: 6.5rem 0 2.5rem; }
+  .lp-hero h1 { font-size: 3rem; }
+  .lp-stats { margin-top: 1.75rem; }
+}
+
+/* Tablets */
+@media (max-width: 991.98px) {
+  .lp-section { padding: 4rem 0; }
+  .lp-hero::after { background: rgba(0,17,46,.78); }
+}
+
+/* Phones */
+@media (max-width: 575.98px) {
+  .lp-hero { padding: 6.5rem 0 3rem; }
+  .lp-hero .btn-lg, .page-head .btn, .cta-band .btn { width: 100%; }
+  .lp-section { padding: 3rem 0; }
+  .panel, .dash-card { padding: 1rem; }
+  .app-content .row:has(> div > .kpi) { grid-template-columns: 1fr; }
+}
