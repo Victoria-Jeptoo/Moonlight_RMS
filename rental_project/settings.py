@@ -194,6 +194,10 @@ MPESA_ENV = os.getenv('MPESA_ENV', 'sandbox')
 MPESA_CONSUMER_KEY = os.getenv('MPESA_CONSUMER_KEY', '')
 MPESA_CONSUMER_SECRET = os.getenv('MPESA_CONSUMER_SECRET', '')
 MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE', '174379')
+# Paybill: CustomerPayBillOnline. Till (Buy Goods): CustomerBuyGoodsOnline
+MPESA_TRANSACTION_TYPE = os.getenv('MPESA_TRANSACTION_TYPE', 'CustomerPayBillOnline')
+# Leave empty for Paybill. For a Till, set it to the Till number.
+MPESA_PARTY_B = os.getenv('MPESA_PARTY_B', '') or MPESA_SHORTCODE
 MPESA_PASSKEY = os.getenv('MPESA_PASSKEY', '')
 MPESA_PUBLIC_URL = os.getenv('MPESA_PUBLIC_URL', '').rstrip('/')
 MPESA_CALLBACK_SECRET = os.getenv('MPESA_CALLBACK_SECRET', '')
