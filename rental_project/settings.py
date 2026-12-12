@@ -205,3 +205,22 @@ MPESA_CALLBACK_URL = (
     f'{MPESA_PUBLIC_URL}/api/mpesa/callback/{MPESA_CALLBACK_SECRET}/'
     if MPESA_PUBLIC_URL and MPESA_CALLBACK_SECRET else ''
 )
+
+# ---- Email ----
+EMAIL_USER = os.getenv('SMTP_USER', '')
+if EMAIL_USER:
+    MAILERS = {'default': {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.gmail.com',
+            'port': 587,
+            'use_tls': True,
+            'username': EMAIL_USER,
+            'password': os.getenv('SMTP_PASSWORD', ''),
+            'timeout': 15,
+        },
+    }}
+else:   # no credentials: print emails in the terminal
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+
+DEFAULT_FROM_EMAIL = f'Moonlight <{EMAIL_USER}>' if EMAIL_USER else 'Moonlight <no-reply@localhost>'

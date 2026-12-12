@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.contrib.auth.views import LoginView, PasswordChangeView, PasswordResetConfirmView
 from django.db import transaction
 from django.db.models import Prefetch, Sum
 from django.http import HttpResponse
@@ -73,6 +73,14 @@ class ForcedPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
 
     def get_success_url(self):
         return role_home(self.request.user)
+
+
+class PortalPasswordResetConfirmView(PasswordResetConfirmView):
+    template_name = 'auth/password_reset_confirm.html'
+
+    def form_valid(self, form):
+        form.user.must_change_password = False   # saved along with the new password
+        return super().form_valid(form)
 
 
 def portal_home(request):
