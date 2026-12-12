@@ -390,3 +390,16 @@ a.top-user:hover { color: var(--ml-teal); }
   .panel, .dash-card { padding: 1rem; }
   .app-content .row:has(> div > .kpi) { grid-template-columns: 1fr; }
 }
+
+/* ---------- Hero spacing tweak ---------- */
+.lp-hero {
+  align-items: flex-start;
+  min-height: auto;
+  padding: 7.5rem 0 5rem;
+}
+.lp-hero h1 { margin: .9rem 0 1rem; }
+.lp-stats { margin-top: 2.25rem; }
+
+@media (max-width: 767.98px) {
+  .lp-hero { padding: 6.5rem 0 4rem; }
+}
