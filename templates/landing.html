@@ -15,10 +15,11 @@
     </button>
     <div class="collapse navbar-collapse" id="mainNav">
       <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
-        <li class="nav-item"><a class="nav-link" href="#top">Home</a></li>
         <li class="nav-item"><a class="nav-link" href="#blocks">Our Blocks</a></li>
-        <li class="nav-item"><a class="nav-link" href="#why">Why Choose Us</a></li>
+        <li class="nav-item"><a class="nav-link" href="#how">How It Works</a></li>
+        <li class="nav-item"><a class="nav-link" href="#why">Why Us</a></li>
         <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+        <li class="nav-item"><a class="nav-link" href="#faq">FAQ</a></li>
         <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
       </ul>
       {% if user.is_authenticated %}
@@ -48,7 +49,11 @@
           <a href="https://wa.me/{{ PROPERTY.whatsapp }}?text=Hello%20{{ PROPERTY.name|urlencode }}%2C%20I%20am%20looking%20for%20a%20room" target="_blank" rel="noopener" class="btn btn-ml-ghost btn-lg"><i class="bi bi-whatsapp me-1"></i> Enquire now</a>
         </div>
         <div class="lp-stats">
-          <div class="lp-stat"><strong>{{ total_vacant }}</strong><span>Vacant unit{{ total_vacant|pluralize }}</span></div>
+          {% if total_vacant %}
+            <div class="lp-stat"><strong>{{ total_vacant }}</strong><span>Vacant unit{{ total_vacant|pluralize }}</span></div>
+          {% else %}
+            <div class="lp-stat"><strong>Water</strong><span>Included in rent</span></div>
+          {% endif %}
           <div class="lp-stat"><strong>{{ blocks|length }}</strong><span>Residential block{{ blocks|length|pluralize }}</span></div>
           <div class="lp-stat"><strong>M-Pesa</strong><span>Rent payments</span></div>
         </div>
@@ -56,16 +61,16 @@
 
       <div class="col-lg-5 d-none d-lg-block">
         <div class="hero-card">
-          <img src="{% static 'img/acacia.jpg' %}" alt="Moonlight apartment interior">
+          <img src="{% static 'img/acacia.jpg' %}" alt="Acacia block">
+          {% for block in blocks %}{% if 'Acacia' in block.name %}
           <div class="hero-card-badge">
             <i class="bi bi-door-open-fill"></i>
             <div>
-              {% for block in blocks %}{% if 'Acacia' in block.name %}
-                <strong>{{ block.name }} Block &middot; {{ block.listing_unit_type|default:"Single room" }}</strong>
-                <small>KES {{ block.listing_rent|floatformat:0|intcomma }} / month &middot; {% if block.vacant_count %}{{ block.vacant_count }} vacant{% else %}Fully occupied{% endif %}</small>
-              {% endif %}{% endfor %}
+              <strong>{{ block.name }} &middot; {{ block.listing_unit_type|default:"Single room" }}</strong>
+              <small>{% if block.listing_rent %}KES {{ block.listing_rent|floatformat:0|intcomma }} / month &middot; {% endif %}{% if block.vacant_count %}{{ block.vacant_count }} vacant{% else %}Fully occupied{% endif %}</small>
             </div>
           </div>
+          {% endif %}{% endfor %}
         </div>
       </div>
     </div>
@@ -74,7 +79,10 @@
       {% for block in blocks|slice:":2" %}
       <div class="hs-item">
         <span class="hs-icon"><i class="bi bi-buildings"></i></span>
-        <div><div class="k">{{ block.name }} &middot; {{ block.listing_unit_type|default:"Residential" }}</div><div class="v">KES {{ block.listing_rent|floatformat:0|intcomma }} / month</div></div>
+        <div>
+          <div class="k">{{ block.name }} &middot; {{ block.listing_unit_type|default:"Residential" }}</div>
+          <div class="v">{% if block.listing_rent %}KES {{ block.listing_rent|floatformat:0|intcomma }} / month{% else %}Ask us{% endif %}</div>
+        </div>
       </div>
       {% endfor %}
       <a href="#blocks" class="btn btn-ml-primary px-4">View availability</a>
@@ -88,18 +96,18 @@
     <div class="text-center mb-5">
       <span class="lp-eyebrow">Our blocks</span>
       <h2 class="lp-title">Find the room that fits you</h2>
-      <p class="lp-lead">Each block offers one unit type at one fixed monthly rent, with water already included. See what is available right now.</p>
+      <p class="lp-lead">Each block offers one unit type at one fixed monthly rent, with water already included.</p>
     </div>
 
     <div class="row g-4 justify-content-center">
       {% for block in blocks %}
       <div class="col-md-6 col-xl-5">
-        <article class="bk-card">
+        <article class="bk-card h-100">
           <div class="bk-media">
             {% if 'Acacia' in block.name %}
-              <img src="{% static 'img/acacia.jpg' %}" alt="{{ block.name }} apartments" loading="lazy">
+              <img src="{% static 'img/acacia.jpg' %}" alt="{{ block.name }} block" loading="lazy">
             {% elif 'Baobab' in block.name %}
-              <img src="{% static 'img/baobab.jpg' %}" alt="{{ block.name }} apartments" loading="lazy">
+              <img src="{% static 'img/baobab.jpg' %}" alt="{{ block.name }} block" loading="lazy">
             {% else %}
               <div class="bk-placeholder"><i class="bi bi-buildings"></i></div>
             {% endif %}
@@ -135,108 +143,118 @@
               </div>
               <a class="btn btn-ml-primary" target="_blank" rel="noopener"
                  href="https://wa.me/{{ PROPERTY.whatsapp }}?text=Hello%20{{ PROPERTY.name|urlencode }}%2C%20I%20am%20interested%20in%20{{ block.name|urlencode }}">
-                <i class="bi bi-whatsapp me-1"></i> Enquire
+                <i class="bi bi-whatsapp me-1"></i> {% if block.vacant_count %}Enquire{% else %}Ask to be notified{% endif %}
               </a>
             </div>
           </div>
         </article>
       </div>
       {% empty %}
-      <div class="col-12 text-center text-muted py-5">
-        <i class="bi bi-buildings fs-1 d-block mb-2"></i>
-        No blocks listed yet. Add them in the admin panel.
-      </div>
+      <div class="col-12 text-center text-muted py-5">No blocks listed yet. Add them in the admin panel.</div>
       {% endfor %}
     </div>
   </div>
 </section>
 
+<!-- ================= HOW IT WORKS ================= -->
+<section class="lp-section lp-alt" id="how">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="lp-eyebrow">How it works</span>
+      <h2 class="lp-title">From enquiry to move-in</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4"><div class="step-card"><span class="step-num">1</span>
+        <h5 class="fw-bold">Choose and enquire</h5>
+        <p class="small text-muted mb-0">Compare the blocks, then message us on WhatsApp to ask about a unit and arrange a viewing.</p></div></div>
+      <div class="col-md-4"><div class="step-card"><span class="step-num">2</span>
+        <h5 class="fw-bold">Get your account</h5>
+        <p class="small text-muted mb-0">Management registers you to your unit. Sign in with your phone number or email.</p></div></div>
+      <div class="col-md-4"><div class="step-card"><span class="step-num">3</span>
+        <h5 class="fw-bold">Pay and report online</h5>
+        <p class="small text-muted mb-0">Pay rent by M-Pesa, keep your receipts and follow your repair requests.</p></div></div>
+    </div>
+  </div>
+</section>
+
 <!-- ================= WHY CHOOSE US ================= -->
-<section class="lp-section lp-alt" id="why">
+<section class="lp-section" id="why">
   <div class="container">
     <div class="text-center mb-5">
       <span class="lp-eyebrow">Why Moonlight</span>
       <h2 class="lp-title">Renting that respects your time and money</h2>
-      <p class="lp-lead">We built Moonlight around the everyday problems of renting: unclear bills, cash payments, and repairs that get forgotten.</p>
+      <p class="lp-lead">Built around everyday renting problems: unclear bills, cash payments and forgotten repairs.</p>
     </div>
     <div class="row g-4">
-      <div class="col-md-6 col-lg-3">
-        <div class="why-card"><span class="why-num">01</span>
-          <div class="icon-bubble gold"><i class="bi bi-droplet-half"></i></div>
-          <h5 class="fw-bold">Water is included</h5>
-          <p class="small text-muted mb-0">One fixed rent covers your water, so there are no meter surprises. Only electricity is paid separately.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="why-card"><span class="why-num">02</span>
-          <div class="icon-bubble"><i class="bi bi-phone"></i></div>
-          <h5 class="fw-bold">Pay from your phone</h5>
-          <p class="small text-muted mb-0">Approve your rent with an M-Pesa prompt, and your digital receipt is saved the moment it goes through.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="why-card"><span class="why-num">03</span>
-          <div class="icon-bubble lime"><i class="bi bi-tools"></i></div>
-          <h5 class="fw-bold">Repairs that get done</h5>
-          <p class="small text-muted mb-0">Report a problem online and follow it from Open to Resolved, with notes from management along the way.</p>
-        </div>
-      </div>
-      <div class="col-md-6 col-lg-3">
-        <div class="why-card"><span class="why-num">04</span>
-          <div class="icon-bubble slate"><i class="bi bi-shield-check"></i></div>
-          <h5 class="fw-bold">Secure, managed living</h5>
-          <p class="small text-muted mb-0">Professionally managed blocks, private tenant accounts, and a clear record of every payment and request.</p>
-        </div>
-      </div>
+      <div class="col-md-6 col-lg-3"><div class="why-card"><span class="why-num">01</span>
+        <div class="icon-bubble gold"><i class="bi bi-droplet-half"></i></div>
+        <h5 class="fw-bold">Water is included</h5>
+        <p class="small text-muted mb-0">One fixed rent covers your water. Only electricity is paid separately.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="why-card"><span class="why-num">02</span>
+        <div class="icon-bubble"><i class="bi bi-phone"></i></div>
+        <h5 class="fw-bold">Pay from your phone</h5>
+        <p class="small text-muted mb-0">Approve your rent with an M-Pesa prompt and get a digital receipt.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="why-card"><span class="why-num">03</span>
+        <div class="icon-bubble lime"><i class="bi bi-tools"></i></div>
+        <h5 class="fw-bold">Repairs that get done</h5>
+        <p class="small text-muted mb-0">Report a problem online and follow it from Open to Resolved.</p></div></div>
+      <div class="col-md-6 col-lg-3"><div class="why-card"><span class="why-num">04</span>
+        <div class="icon-bubble slate"><i class="bi bi-shield-check"></i></div>
+        <h5 class="fw-bold">Managed living</h5>
+        <p class="small text-muted mb-0">Private tenant accounts and a clear record of every payment and request.</p></div></div>
     </div>
   </div>
 </section>
 
 <!-- ================= FEATURES ================= -->
-<section class="lp-section" id="features">
+<section class="lp-section lp-alt" id="features">
   <div class="container">
     <div class="text-center mb-5">
       <span class="lp-eyebrow">Features</span>
-      <h2 class="lp-title">Everything in one secure portal</h2>
-      <p class="lp-lead">Built for tenants and property management alike.</p>
+      <h2 class="lp-title">Transparent renting, effortless property control</h2>
+      <p class="lp-lead">One secure portal for tenants and management.</p>
     </div>
     <div class="row g-4">
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag">Tenants</span>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag">Tenants</span>
         <div class="icon-bubble"><i class="bi bi-phone-vibrate"></i></div>
         <h5 class="fw-bold">M-Pesa rent payments</h5>
-        <p class="small text-muted mb-0">Pay your full monthly rent with an STK Push prompt. The system confirms it automatically.</p>
-      </div></div>
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag">Tenants</span>
+        <p class="small text-muted mb-0">Pay your monthly rent with an STK Push prompt that the system confirms.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag">Tenants</span>
         <div class="icon-bubble lime"><i class="bi bi-receipt-cutoff"></i></div>
-        <h5 class="fw-bold">Instant digital receipts</h5>
-        <p class="small text-muted mb-0">Every payment is stored with its M-Pesa code, so your receipt history is always one click away.</p>
-      </div></div>
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag">Tenants</span>
+        <h5 class="fw-bold">Digital receipts</h5>
+        <p class="small text-muted mb-0">Every M-Pesa payment is stored with its code in your receipt history.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag">Tenants</span>
         <div class="icon-bubble gold"><i class="bi bi-wrench-adjustable"></i></div>
-        <h5 class="fw-bold">Repair request tracking</h5>
-        <p class="small text-muted mb-0">Submit issues with a category and details, then watch the status change as they are handled.</p>
-      </div></div>
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag">Tenants</span>
+        <h5 class="fw-bold">Repair tracking</h5>
+        <p class="small text-muted mb-0">Submit an issue and watch its status change as it is handled.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag">Tenants</span>
         <div class="icon-bubble slate"><i class="bi bi-file-earmark-text"></i></div>
         <h5 class="fw-bold">Clear monthly invoices</h5>
-        <p class="small text-muted mb-0">One fixed rent invoice each month with its due date, so you always know what is owed and when.</p>
-      </div></div>
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag mgmt">Management</span>
+        <p class="small text-muted mb-0">One rent invoice each month with its due date.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag mgmt">Management</span>
         <div class="icon-bubble"><i class="bi bi-graph-up-arrow"></i></div>
-        <h5 class="fw-bold">Live occupancy and arrears</h5>
-        <p class="small text-muted mb-0">See occupied and vacant units, rent collected and arrears for each block at a glance.</p>
-      </div></div>
-      <div class="col-md-6 col-lg-4"><div class="ft-card">
-        <span class="ft-tag mgmt">Management</span>
+        <h5 class="fw-bold">Occupancy and arrears</h5>
+        <p class="small text-muted mb-0">See vacant units, rent collected and arrears for each block.</p></div></div>
+      <div class="col-md-6 col-lg-4"><div class="ft-card"><span class="ft-tag mgmt">Management</span>
         <div class="icon-bubble gold"><i class="bi bi-cash-coin"></i></div>
         <h5 class="fw-bold">Billing and reports</h5>
-        <p class="small text-muted mb-0">Generate monthly invoices, record cash or bank payments, and export a CSV report per block.</p>
-      </div></div>
+        <p class="small text-muted mb-0">Generate invoices, record cash or bank payments and export CSV reports.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="lp-section" id="faq">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="lp-eyebrow">FAQ</span>
+      <h2 class="lp-title">Common questions</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Is water included in the rent?</summary><p>Yes. Water is included. Electricity is paid separately.</p></details>
+      <details><summary>How do I pay my rent?</summary><p>Sign in to the tenant portal and pay by M-Pesa. Management can also record cash or bank payments.</p></details>
+      <details><summary>How do I report a repair?</summary><p>Submit a request in the tenant portal and follow its status there.</p></details>
+      <details><summary>How do I get a login?</summary><p>Management creates your account when you are registered to a unit.</p></details>
     </div>
   </div>
 </section>
@@ -247,7 +265,7 @@
     <div class="text-center mb-5">
       <span class="lp-eyebrow">Contact</span>
       <h2 class="lp-title">Talk to us</h2>
-      <p class="lp-lead">Looking for a room, or need help with your account? Reach the property office any time.</p>
+      <p class="lp-lead">Looking for a room, or need help with your account? Reach the property office.</p>
     </div>
     <div class="row g-3">
       <div class="col-sm-6 col-lg-3"><a class="ct-card" href="tel:{{ PROPERTY.phone }}">
@@ -263,12 +281,14 @@
     <div class="cta-band">
       <div>
         <h3>Ready to move in?</h3>
-        <p>Message us on WhatsApp and we will tell you which units are free and arrange a viewing.</p>
+        <p>Message us on WhatsApp to ask which units are free and arrange a viewing.</p>
       </div>
       <a href="https://wa.me/{{ PROPERTY.whatsapp }}" target="_blank" rel="noopener" class="btn btn-ml-gold btn-lg"><i class="bi bi-whatsapp me-2"></i>Chat on WhatsApp</a>
     </div>
   </div>
 </section>
+
+<a class="wa-float" href="https://wa.me/{{ PROPERTY.whatsapp }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
 {% endblock %}
 
 {% block footer %}
@@ -277,7 +297,7 @@
     <div class="row g-4">
       <div class="col-lg-4">
         <div class="footer-brand"><span class="lp-brand-logo"><i class="bi bi-moon-stars-fill"></i></span>{{ PROPERTY.name }}</div>
-        <p class="small mb-0">Moonlight is a rental management system for managed apartment blocks. Pay rent by M-Pesa, keep digital receipts and track repairs online.</p>
+        <p class="small mb-0">A rental management system for managed apartment blocks. Pay rent by M-Pesa, keep receipts and track repairs online.</p>
       </div>
       <div class="col-6 col-lg-2">
         <h6>Products</h6>
@@ -292,16 +312,14 @@
         <ul>
           <li><a href="#top">Home</a></li>
           <li><a href="#blocks">Our Blocks</a></li>
-          <li><a href="#why">Why Choose Us</a></li>
-          <li><a href="#features">Features</a></li>
-          <li><a href="{% url 'login' %}">Portal Login</a></li>
+          <li><a href="#how">How It Works</a></li>
+          <li><a href="#faq">FAQ</a></li>
         </ul>
       </div>
       <div class="col-lg-4">
         <h6>Contact</h6>
         <ul>
           <li><i class="bi bi-telephone me-2"></i><a href="tel:{{ PROPERTY.phone }}">{{ PROPERTY.phone }}</a></li>
-          <li><i class="bi bi-whatsapp me-2"></i><a href="https://wa.me/{{ PROPERTY.whatsapp }}" target="_blank" rel="noopener">WhatsApp us</a></li>
           <li><i class="bi bi-envelope me-2"></i><a href="mailto:{{ PROPERTY.email }}">{{ PROPERTY.email }}</a></li>
           <li><i class="bi bi-geo-alt me-2"></i>{{ PROPERTY.location }}</li>
         </ul>
@@ -317,16 +335,24 @@
 
 {% block extra_js %}
 <script>
-  // transparent navbar on the hero, solid white after scrolling
   const lpNav = document.getElementById('lpNav');
-  const onScroll = () => lpNav.classList.toggle('scrolled', window.scrollY > 40);
+  const menu = document.getElementById('mainNav');
+  const links = [...menu.querySelectorAll('.nav-link')];
+  const sections = links.map(link => document.querySelector(link.getAttribute('href')));
+
+  // solid navbar after scrolling, and highlight the section being read
+  const onScroll = () => {
+    lpNav.classList.toggle('scrolled', window.scrollY > 40);
+    let current = -1;
+    sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= 140) current = i; });
+    links.forEach((link, i) => link.classList.toggle('active', i === current));
+  };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
   // close the mobile menu after tapping a link
-  const menu = document.getElementById('mainNav');
-  menu.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => {
-    const instance = bootstrap.Collapse.getInstance(menu);
+  links.forEach(link => link.addEventListener('click', () => {
+    const instance = window.bootstrap && bootstrap.Collapse.getInstance(menu);
     if (instance) instance.hide();
   }));
 </script>
