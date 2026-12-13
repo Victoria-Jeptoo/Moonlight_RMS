@@ -62,7 +62,7 @@
             <i class="bi bi-door-open-fill"></i>
             <div>
               <strong>{{ block.name }} Block &middot; {{ block.listing_unit_type|default:"Single room" }}</strong>
-              <small>{% if block.listing_rent %}KES {{ block.listing_rent|floatformat:0|intcomma }} / month &middot; {% endif %}{% if block.vacant_count %}{{ block.vacant_count }} vacant{% else %}Fully occupied{% endif %}</small>
+              <small>KES {{ block.listing_rent|floatformat:0|intcomma }} / month &middot; {% if block.vacant_count %}{{ block.vacant_count }} vacant{% else %}Fully occupied{% endif %}</small>
             </div>
           </div>
           {% endif %}{% endfor %}
@@ -272,6 +272,8 @@
     </div>
   </div>
 </section>
+
+<a class="wa-float" href="https://wa.me/{{ PROPERTY.whatsapp }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
 {% endblock %}
 
 {% block footer %}
@@ -320,15 +322,23 @@
 
 {% block extra_js %}
 <script>
-  // transparent navbar on the hero, solid white after scrolling
   const lpNav = document.getElementById('lpNav');
-  const onScroll = () => lpNav.classList.toggle('scrolled', window.scrollY > 40);
+  const menu = document.getElementById('mainNav');
+  const links = [...menu.querySelectorAll('.nav-link')];
+  const sections = links.map(link => document.querySelector(link.getAttribute('href')));
+
+  // solid navbar after scrolling, and highlight the section being read
+  const onScroll = () => {
+    lpNav.classList.toggle('scrolled', window.scrollY > 40);
+    let current = 0;
+    sections.forEach((section, i) => { if (section.getBoundingClientRect().top <= 140) current = i; });
+    links.forEach((link, i) => link.classList.toggle('active', i === current));
+  };
   onScroll();
   window.addEventListener('scroll', onScroll, { passive: true });
 
   // close the mobile menu after tapping a link
-  const menu = document.getElementById('mainNav');
-  menu.querySelectorAll('.nav-link').forEach(link => link.addEventListener('click', () => {
+  links.forEach(link => link.addEventListener('click', () => {
     const instance = window.bootstrap && bootstrap.Collapse.getInstance(menu);
     if (instance) instance.hide();
   }));
