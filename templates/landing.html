@@ -3,6 +3,30 @@
 
 {% block title %}{{ PROPERTY.name }} | Rental Management System{% endblock %}
 
+{% block extra_css %}
+<style>
+  .lp-hero { display: block; min-height: 0; padding: 8.5rem 0 4rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+  .lp-hero .lp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 2rem; }
+  .hero-card { position: relative; max-width: 440px; margin-left: auto; border: 6px solid #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 30px 70px rgba(0,0,0,.35); }
+  .hero-card img { display: block; width: 100%; height: 440px; object-fit: cover; }
+  .hero-card-badge { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; border-radius: 16px; background: #fff; color: #0B1B33; }
+  .hero-card-badge i { font-size: 1.4rem; color: #006992; }
+  .hero-card-badge small { display: block; color: #5B6B80; }
+  .hero-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding: 1.1rem 1.4rem; border-radius: 20px; background: #fff; color: #0B1B33; }
+  .hs-item { display: flex; align-items: center; gap: .8rem; }
+  .hs-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: #DCEEF5; color: #006992; }
+  .hs-item .k { font-size: .75rem; color: #5B6B80; }
+  .hs-item .v { font-weight: 800; }
+  @media (max-width: 575.98px) {
+    .lp-hero { padding-top: 7rem; }
+    .lp-hero .lp-stats { grid-template-columns: 1fr; }
+    .hero-actions .btn, .hero-strip .btn { width: 100%; }
+    .hero-strip { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+{% endblock %}
+
 {% block navbar %}
 <nav class="navbar navbar-expand-lg fixed-top lp-nav" id="lpNav">
   <div class="container">
@@ -41,15 +65,16 @@
     <div class="row align-items-center g-5">
       <div class="col-lg-7">
         <span class="lp-eyebrow-light"><i class="bi bi-moon-stars-fill"></i> Moonlight Rental Management System</span>
-              <h1>Transparent Renting,<br><span class="lp-grad">Effortless Property Control.</span></h1>
-              <p class="lead">Moonlight replaces paperwork with one secure portal—giving landlords real-time occupancy and rent tracking,while tenants check vacancies, pay via M-Pesa, and report repairs online. </p>
+        <h1>Transparent Renting,<br><span class="lp-grad">Effortless Property Control.</span></h1>
+        <p class="lead">Moonlight replaces paperwork with one secure portal—giving landlords real-time occupancy and rent tracking, while tenants check vacancies, pay via M-Pesa, and report repairs online.</p>
+        <div class="hero-actions">
           <a href="#blocks" class="btn btn-ml-gold btn-lg">Explore our blocks <i class="bi bi-arrow-right ms-1"></i></a>
           <a href="{% url 'login' %}" class="btn btn-ml-ghost btn-lg">Portal login</a>
         </div>
         <div class="lp-stats">
           <div class="lp-stat"><strong>{{ total_vacant }}</strong><span>Vacant unit{{ total_vacant|pluralize }}</span></div>
           <div class="lp-stat"><strong>{{ blocks|length }}</strong><span>Residential block{{ blocks|length|pluralize }}</span></div>
-          <div class="lp-stat"><strong>M-Pesa</strong><span>Instant rent payments</span></div>
+          <div class="lp-stat"><strong>M-Pesa</strong><span>Rent payments</span></div>
         </div>
       </div>
 
@@ -58,7 +83,10 @@
           <img src="{% static 'img/acacia.jpg' %}" alt="Moonlight apartment interior">
           <div class="hero-card-badge">
             <i class="bi bi-door-open-fill"></i>
-            <div><strong>{{ total_vacant }}</strong> unit{{ total_vacant|pluralize }} available<small>Water included in rent</small></div>
+            <div>
+              {% if total_vacant %}<strong>{{ total_vacant }}</strong> unit{{ total_vacant|pluralize }} available{% else %}<strong>Fully occupied</strong>{% endif %}
+              <small>Water included in rent</small>
+            </div>
           </div>
         </div>
       </div>
