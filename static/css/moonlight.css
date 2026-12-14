@@ -385,3 +385,83 @@ a.top-user:hover { color: var(--ml-teal); }
   html { scroll-behavior: auto; }
   .bk-card, .why-card, .bk-media img { transition: none; }
 }
+
+/* ==========================================================
+   PROFESSIONAL POLISH (keep at the very end)
+   Colours, borders and shadows only. Delete this block to undo.
+   ========================================================== */
+:root {
+  --ml-line: #C5D4E8;
+  --ml-line-strong: #9DB4D3;
+  --ml-card-shadow: 0 1px 3px rgba(0,29,74,.08), 0 12px 30px rgba(0,29,74,.10);
+}
+
+/* ---------- Page backgrounds ---------- */
+.app-shell {
+  background:
+    radial-gradient(900px 420px at 100% 0%, rgba(0,105,146,.13), transparent 70%),
+    radial-gradient(700px 420px at 20% 100%, rgba(236,164,0,.10), transparent 70%),
+    #E9EFF7;
+}
+.app-top { background: rgba(255,255,255,.94); border-bottom: 1px solid var(--ml-line); box-shadow: 0 4px 16px rgba(0,29,74,.07); }
+
+/* ---------- Cards and panels ---------- */
+.panel, .dash-card, .kpi, .stat-card {
+  border: 1px solid var(--ml-line);
+  box-shadow: var(--ml-card-shadow);
+}
+.panel, .dash-card, .stat-card { background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFF 100%); }
+.dash-card { transition: border-color .2s, box-shadow .2s; }
+.dash-card:hover { border-color: var(--ml-line-strong); box-shadow: 0 16px 36px rgba(0,29,74,.13); }
+
+/* tinted header strip on dashboard cards */
+.dash-head { margin: -1.4rem -1.4rem 1.1rem; padding: .9rem 1.4rem; background: linear-gradient(90deg, #E3EDF9, #F3F7FD); border-bottom: 1px solid var(--ml-line); }
+.dash-head h6 { color: var(--ml-navy); }
+
+/* ---------- KPI cards: each takes the colour of its icon ---------- */
+.kpi { background: linear-gradient(135deg, #FFFFFF 45%, #E6F2F8); border-color: #A9CFE0; }
+.kpi:has(.kpi-icon.gold)  { background: linear-gradient(135deg, #FFFFFF 45%, #FFF3D1); border-color: #EBCB77; }
+.kpi:has(.kpi-icon.lime)  { background: linear-gradient(135deg, #FFFFFF 45%, #F0FBCF); border-color: #C3DB7A; }
+.kpi:has(.kpi-icon.red)   { background: linear-gradient(135deg, #FFFFFF 45%, #FDE9E6); border-color: #EDB1AA; }
+.kpi:has(.kpi-icon.slate) { background: linear-gradient(135deg, #FFFFFF 45%, #E8EEF7); border-color: var(--ml-line-strong); }
+.kpi-icon { box-shadow: inset 0 0 0 1px rgba(0,29,74,.10); }
+
+/* ---------- Tables and lists ---------- */
+.ll-table thead th { background: var(--ml-navy); color: #fff; border-bottom: 2px solid var(--ml-gold); }
+.ll-table td { border-color: #D8E2F0; }
+.ll-table tbody tr:nth-child(even) > td { background-color: #F5F8FD; }
+.ll-table tbody tr:hover > td { background-color: #E8F1FA; }
+.list-row { border-bottom-color: #D8E2F0; }
+.detail-grid > * { padding: .65rem .8rem; border: 1px solid #D8E2F0; border-radius: 12px; background: #F5F8FD; }
+
+.status-pill, .filter-pill { border: 1px solid rgba(0,29,74,.14); }
+.filter-pill.active { border-color: var(--ml-navy); }
+
+/* ---------- Buttons, forms, pop-ups ---------- */
+.page-head .btn-outline-secondary, .page-head .btn-outline-primary { background: #fff; color: var(--ml-navy); border-color: var(--ml-line-strong); }
+.page-head .btn-outline-secondary:hover, .page-head .btn-outline-primary:hover { background: var(--ml-navy); color: #fff; border-color: var(--ml-navy); }
+.form-control, .form-select, .input-group-text { border-color: var(--ml-line); }
+.form-control:focus, .form-select:focus { border-color: var(--ml-teal); }
+.modal-content { border: 1px solid var(--ml-line); }
+.modal-header { background: linear-gradient(90deg, #E3EDF9, #F3F7FD); border-radius: 19px 19px 0 0; }
+.alert { border: 1px solid rgba(0,29,74,.14); box-shadow: 0 6px 18px rgba(0,29,74,.07); }
+
+/* ---------- Login and password pages ---------- */
+.auth-card2 { border: 1px solid rgba(236,164,0,.55); box-shadow: 0 0 0 6px rgba(255,255,255,.07), 0 30px 80px rgba(0,0,0,.45); }
+
+/* ---------- Public home page ---------- */
+.lp-alt { background: linear-gradient(180deg, #E9EFF8, #F4F7FC); border-block: 1px solid #D8E2F0; }
+.bk-card, .why-card, .ft-card, .ct-card, .step-card, .faq details { border-color: var(--ml-line); box-shadow: var(--ml-card-shadow); }
+.why-card:hover, .ft-card:hover { border-color: var(--ml-gold); }
+.bk-meta > div { border: 1px solid #D8E2F0; }
+.hero-strip { border: 1px solid var(--ml-line); box-shadow: 0 18px 44px rgba(0,0,0,.28); }
+
+/* ---------- Screen sizes ---------- */
+@media (max-width: 575.98px) {
+  .dash-head { margin: -1rem -1rem .9rem; padding: .75rem 1rem; }
+  .panel, .dash-card, .kpi { box-shadow: 0 6px 16px rgba(0,29,74,.09); }
+  .detail-grid > * { padding: .55rem .65rem; }
+}
+@media (hover: none) {
+  .dash-card:hover { border-color: var(--ml-line); box-shadow: var(--ml-card-shadow); }
+}
